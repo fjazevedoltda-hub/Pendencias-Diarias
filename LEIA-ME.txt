@@ -1,0 +1,9 @@
+PENDENCIAS DIARIAS - PWA PARA IPHONE
+
+1. Publique TODOS os arquivos desta pasta juntos na raiz de um site HTTPS (por exemplo GitHub Pages, Netlify ou hospedagem propria). Um arquivo HTML aberto pelo app Arquivos nao instala o PWA.
+2. No iPhone, abra o endereco HTTPS do index.html no Safari.
+3. Toque Compartilhar > Adicionar a Tela de Inicio > Adicionar (em algumas versoes: Compartilhar > Mais > Adicionar a Tela de Inicio).
+4. Abra pelo icone. Depois da primeira visita online e do cache instalado, funciona sem internet.
+5. Os dados ficam somente no armazenamento local do app. Use Exportar JSON periodicamente. Limpar dados do Safari ou excluir o app pode apagar registros.
+6. Copiar pendentes anteriores busca todas as datas anteriores, evita duplicar mesmo titulo e categoria na data de destino e preserva originais.
+7. O pacote nao esta publicado na internet e nao foi instalado remotamente no iPhone.
