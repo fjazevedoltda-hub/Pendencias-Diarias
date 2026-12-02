@@ -1,7 +1,1 @@
-PENDENCIAS DIARIAS V2 - IPHONE 12+
-
-Substitua no GitHub os arquivos index.html, app.js, sw.js, manifest.webmanifest e os icones. Mantenha os nomes e a raiz do repositorio. Aguarde o GitHub Pages publicar e reabra o app. Se a versao antiga continuar, feche e abra novamente. Nao remova o app nem limpe dados do Safari antes de exportar backup.
-
-A nova versao usa a mesma chave de armazenamento local pendencias-pwa-v1, preservando os registros existentes no mesmo navegador/origem. A aba Pendencias concentra as tarefas e a copia; a aba Categorias e Backup contem configuracoes.
-
-Nao foi testado fisicamente no iPhone.
+V3: pendencias concluidas ao final; descricao com fonte 16px; arraste para esquerda para excluir (com confirmacao), direita para editar. No computador, botoes de edicao permanecem visiveis. Substitua os arquivos no GitHub, preservando o armazenamento local. Exporte backup antes. Teste no iPhone.
