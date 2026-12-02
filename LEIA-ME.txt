@@ -1,7 +1,1 @@
-PENDENCIAS DIARIAS V4 - IPHONE
-
-Melhorias: cartoes e campos compactados, formulario reorganizado, ordem alfabetica pt-BR entre pendentes e entre concluidas. Pendentes sempre primeiro. Gestos de deslizar mantidos.
-
-ATUALIZACAO: Exporte backup antes. No repositorio GitHub Pages substitua index.html, app.js, sw.js e os demais arquivos do pacote, mantendo os nomes na raiz. Faca commit e aguarde deploy. Nao remova o app instalado nem limpe dados. O armazenamento local continua usando pendencias-pwa-v1.
-
-Teste em iPhone real ainda necessario.
+V6: Copiar pendencias anteriores agora e somente um botao compacto, sem titulo e descricao. Mantem copia de pendentes anteriores, sem duplicar titulo/categoria, e todas as funcoes da V5. Antes de atualizar exporte backup JSON. Substitua arquivos no GitHub Pages e aguarde deploy. Nao apague o app instalado nem limpe seus dados.
