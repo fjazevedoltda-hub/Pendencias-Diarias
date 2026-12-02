@@ -1,1 +1,5 @@
-V6: Copiar pendencias anteriores agora e somente um botao compacto, sem titulo e descricao. Mantem copia de pendentes anteriores, sem duplicar titulo/categoria, e todas as funcoes da V5. Antes de atualizar exporte backup JSON. Substitua arquivos no GitHub Pages e aguarde deploy. Nao apague o app instalado nem limpe seus dados.
+PENDENCIAS DIARIAS V7
+
+Lista e filtros antes do formulario. Cadastro entre lista e botao Copiar pendencias anteriores. Campo descricao em largura total, categoria e Adicionar na linha seguinte. Ao digitar, o formulario se ajusta a area visivel do Safari; ao adicionar, fecha teclado. Mantidos contadores, ordem alfabetica, concluidas ao final, gestos, categorias, backup e offline.
+
+Antes de atualizar, exporte backup. Substitua arquivos do repositorio GitHub Pages e aguarde deploy. Nao remova o app nem limpe dados. Validar no iPhone real o teclado e a largura.
