@@ -1,1 +1,7 @@
-V3: pendencias concluidas ao final; descricao com fonte 16px; arraste para esquerda para excluir (com confirmacao), direita para editar. No computador, botoes de edicao permanecem visiveis. Substitua os arquivos no GitHub, preservando o armazenamento local. Exporte backup antes. Teste no iPhone.
+PENDENCIAS DIARIAS V4 - IPHONE
+
+Melhorias: cartoes e campos compactados, formulario reorganizado, ordem alfabetica pt-BR entre pendentes e entre concluidas. Pendentes sempre primeiro. Gestos de deslizar mantidos.
+
+ATUALIZACAO: Exporte backup antes. No repositorio GitHub Pages substitua index.html, app.js, sw.js e os demais arquivos do pacote, mantendo os nomes na raiz. Faca commit e aguarde deploy. Nao remova o app instalado nem limpe dados. O armazenamento local continua usando pendencias-pwa-v1.
+
+Teste em iPhone real ainda necessario.
