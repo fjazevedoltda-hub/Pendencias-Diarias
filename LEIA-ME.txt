@@ -1,5 +1,35 @@
-PENDENCIAS DIARIAS V7
+PENDENCIAS DIARIAS V11 (Android)
 
-Lista e filtros antes do formulario. Cadastro entre lista e botao Copiar pendencias anteriores. Campo descricao em largura total, categoria e Adicionar na linha seguinte. Ao digitar, o formulario se ajusta a area visivel do Safari; ao adicionar, fecha teclado. Mantidos contadores, ordem alfabetica, concluidas ao final, gestos, categorias, backup e offline.
+Novidades da V11:
+- Funciona em Android (Chrome): instale por menu > "Instalar app" ou "Adicionar a tela inicial".
+- Botao Voltar do Android fecha a janela aberta (editar, categorias, importar) e volta da aba Categorias e Backup para Pendencias, em vez de fechar o app.
+- Backup no Android: baixa direto na pasta Downloads; o aviso oferece "Compartilhar" (Drive, e-mail, WhatsApp). iPhone continua com o menu Compartilhar. Instrucoes da tela mudam conforme o aparelho.
+- Icones adaptaveis (maskable) para o Android nao cortar o icone.
+- CORRECAO: o arquivo sw.js saiu vazio nas versoes V9 e V10 (sem funcionamento offline). Restaurado na V11.
 
-Antes de atualizar, exporte backup. Substitua arquivos do repositorio GitHub Pages e aguarde deploy. Nao remova o app nem limpe dados. Validar no iPhone real o teclado e a largura.
+Dados ficam em cada aparelho: para passar do iPhone para o Android, salve o backup no iPhone e importe no Android.
+
+--- Historico V10 ---
+
+Novidade da V10:
+- Botao "Salvar backup" (e "Fazer backup" do aviso) abre o menu Compartilhar do iPhone com o arquivo JSON. Toque em "Salvar em Arquivos" > Downloads (ou envie por e-mail, WhatsApp, Drive). Funciona tambem com o app aberto pelo icone da tela de inicio. Se o aparelho nao tiver esse menu (ex.: computador), o arquivo e baixado como antes. Cancelar o menu nao conta como backup feito.
+
+--- Historico V9 ---
+
+Novidades da V9 (interface):
+1. Deslizar mostra os botoes: arraste para a direita -> "Editar"; para a esquerda -> "Excluir". A linha acompanha o dedo; toque fora para fechar.
+2. "Desfazer" em vez de "Tem certeza?": excluir pendencia, trazer pendencias anteriores, excluir categoria e importar backup podem ser desfeitos pelo aviso que aparece por 6 segundos.
+3. Avisos flutuantes acima da barra inferior.
+4. Botao "+" flutuante: leva ao cadastro e abre o teclado. Some quando o formulario ja esta visivel.
+5. Area de toque maior na caixa de concluir (44px) e toque no texto da pendencia abre a edicao.
+6. Data com dia da semana e marcador Hoje/Ontem/Amanha.
+7. Contadores Total/Pendentes/Concluidas funcionam como filtro.
+8. Categorias com cor (etiqueta colorida).
+9. Concluidas agrupadas em secao recolhivel "Concluidas (n)".
+10. Botao "Trazer N pendencias anteriores" so aparece quando ha alguma.
+11. Lembrete de backup: aviso quando nunca houve backup ou ha 7 dias ou mais; data do ultimo backup na aba Categorias e Backup.
+12. Janelas proprias para editar, renomear e excluir categoria e importar backup (sem janelas do navegador). Ao excluir categoria, escolhe-se para qual categoria mover as atividades.
+
+Mantido: regras da V8 (trazer move as pendencias e remove duplicadas; editar descricao e categoria), ordem alfabetica, teclado do Safari, tema, offline. Formato dos dados e backups inalterado.
+
+Antes de atualizar, exporte backup. Substitua arquivos do repositorio GitHub Pages e aguarde deploy. Nao remova o app nem limpe dados. Validar no iPhone real: deslizar, botao +, teclado e janelas.

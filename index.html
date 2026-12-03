@@ -48,4 +48,66 @@ body.keyboard-open .nav{display:none}
 body.keyboard-open{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
 body.keyboard-open #addSection{scroll-margin-bottom:14px}
 @media(max-width:360px){#addSection .addrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-</style></head><body><main><header><h1>✅ Pendências Diárias</h1><button id="theme" type="button">🌙 Escuro</button></header><div id="agenda" class="page"><section class="card"><div class="datebar"><button id="prev" aria-label="Dia anterior">‹</button><input type="date" id="date" aria-label="Data"><button id="next" aria-label="Dia seguinte">›</button><button id="today">Hoje</button></div><div class="stats" aria-live="polite"><div><strong id="total">0</strong>Total</div><div><strong id="pending">0</strong>Pendentes</div><div><strong id="completed">0</strong>Concluídas</div></div></section><section class="card"><div class="sectionhead"><h2>Atividades</h2><span class="small">Por ordem alfabética</span></div><label class="filterlabel">Filtrar atividades</label><div class="filters"><select id="filter" aria-label="Situação"><option value="all">Todas</option><option value="pending">Pendentes</option><option value="done">Concluídas</option></select><select id="catFilter" aria-label="Filtrar categoria"></select></div><p class="swipehint">Deslize → editar · ← excluir</p><div id="list"></div></section><section class="card" id="addSection"><h2>Nova pendência</h2><form id="addForm"><label for="title">Descrição da atividade</label><div class="addrow"><input id="title" required maxlength="250" placeholder="Descreva a atividade"><select id="category" aria-label="Categoria"></select><button class="primary" aria-label="Adicionar pendência">+ Adicionar</button></div></form></section><div class="copybar"><button id="copy" type="button" aria-label="Copiar pendências não concluídas de dias anteriores">↪ Copiar pendências anteriores</button></div></div><div id="settings" class="page hidden"><section class="card"><h2>Categorias</h2><form id="catForm" class="row"><input id="newCat" class="grow" maxlength="45" required placeholder="Nova categoria"><button>Criar</button></form><div id="categories"></div></section><section class="card"><h2>Backup</h2><p class="small">Salve seus dados em um arquivo JSON para poder restaurá-los.</p><button id="export">Exportar backup JSON</button><label for="import">Importar backup</label><input id="import" type="file" accept=".json,application/json"><p class="small">A importação substitui os dados atuais. Exporte um backup antes.</p></section><footer>Os dados ficam neste dispositivo. Faça backups periódicos.</footer></div><p id="notice" role="status" aria-live="polite"></p></main><nav class="nav" aria-label="Abas"><button id="tabAgenda" class="active" aria-current="page">☑️ Pendências</button><button id="tabSettings">⚙️ Categorias e Backup</button></nav><script src="app.js" defer></script></body></html>
+
+
+/* V9 */
+.datelabel{text-align:center;font-size:13px;font-weight:600;margin-top:6px;min-height:18px}
+.relbadge{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:var(--blue);border-radius:99px;padding:1px 8px;vertical-align:1px}
+body.dark .relbadge{color:#0b1a2a}
+.stats .stat{display:block;background:var(--bg);border:2px solid transparent;border-radius:9px;padding:5px 2px;font-size:11px;min-height:0;width:100%;color:var(--fg)}
+.stats .stat strong{display:block;font-size:20px;line-height:1.1;margin-bottom:2px}
+.stats .stat.active{border-color:var(--blue);background:var(--card);font-weight:700}
+.filters{grid-template-columns:1fr!important}
+.banner{display:flex;align-items:center;gap:8px;background:#fff4d6;color:#5a4300;border-radius:12px;padding:8px 10px;margin-bottom:8px;font-size:13px}
+body.dark .banner{background:#3d3418;color:#ffe7a3}
+.banner span{flex:1;min-width:0}.banner button{min-height:34px;padding:5px 9px;font-size:12px;white-space:nowrap}
+.banner .primary{background:#1769aa;color:#fff;border:0}
+.itemwrap{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+.itemwrap .item{position:relative;z-index:1;background:var(--card);border-bottom:0;transition:transform .2s ease;touch-action:pan-y;grid-template-columns:36px minmax(0,1fr)}
+.swipebg{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:stretch}
+.swipebg button{border:0;border-radius:0;min-height:0;width:92px;font-size:13px;font-weight:600;color:#fff;visibility:hidden}
+.swipebg .bgedit{background:#1769aa}.swipebg .bgdel{background:#cf4545}
+.itemwrap.dir-right .bgedit,.itemwrap.open-right .bgedit,.itemwrap.dir-left .bgdel,.itemwrap.open-left .bgdel{visibility:visible}
+.check{display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-4px 0 -4px -6px;cursor:pointer}
+.check input{width:22px!important;height:22px!important;min-height:22px!important;margin:0}
+.item .text{cursor:pointer;padding:4px 0;-webkit-tap-highlight-color:transparent}
+.item .text:active{opacity:.7}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;background:var(--bg);border-radius:99px;padding:2px 8px 2px 6px;margin-top:3px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;flex:0 0 8px}
+.catrow .chip{font-size:14px;padding:4px 10px 4px 8px;margin:0}.catrow .chip i{width:10px;height:10px;flex-basis:10px}
+.donetoggle{width:100%;text-align:left;border:0;background:transparent;font-weight:600;font-size:13px;opacity:.8;margin-top:6px;padding:8px 2px}
+.empty{text-align:center;opacity:.7;font-size:14px;padding:16px 4px}
+@media(hover:hover) and (pointer:fine){.itemwrap .item{grid-template-columns:36px minmax(0,1fr) auto}}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(66px + env(safe-area-inset-bottom));z-index:15;max-width:560px;margin:auto;display:flex;align-items:center;gap:10px;background:#172b42;color:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.3);font-size:14px}
+body.dark .toast{background:#edf4ff;color:#172b42}
+.toast span{flex:1;min-width:0}.toast button{background:transparent;border:0;color:#73baff;font-weight:700;min-height:34px;padding:4px 6px}
+body.dark .toast button{color:#1769aa}
+body.keyboard-open .toast{bottom:12px}
+.fab{position:fixed;right:16px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:14;width:56px;height:56px;border-radius:50%;border:0;background:#1769aa;color:#fff;font-size:30px;line-height:1;padding:0;box-shadow:0 6px 18px rgba(23,105,170,.45);transition:bottom .2s,opacity .2s}
+body.toast-open .fab{bottom:calc(132px + env(safe-area-inset-bottom))}
+body.form-visible .fab,body.keyboard-open .fab,body.modal-open .fab,body.on-settings .fab{opacity:0;pointer-events:none}
+body.toast-open{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top) + 14px) 12px 12px;overflow-y:auto}
+.modal .card{width:100%;max-width:520px;margin:0;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.modal input,.modal select{width:100%;font-size:16px}
+.modal .modalmsg{font-size:14px;margin:4px 0}
+.modal .modalactions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:12px}
+.modal .error{color:#cf4545;font-size:13px;min-height:16px;margin:6px 0 0}
+.dangerbtn{background:#cf4545!important;color:#fff!important}
+body.modal-open{overflow:hidden}body.modal-open .nav,body.modal-open .toast{display:none}
+#lastBackup{font-weight:600}
+</style></head><body><main><header><h1>✅ Pendências Diárias</h1><button id="theme" type="button">🌙 Escuro</button></header>
+<div id="agenda" class="page">
+<div id="backupBanner" class="banner hidden" role="status"><span>💾 <b id="backupMsg"></b> Seus dados ficam só neste aparelho.</span><button id="bannerLater" type="button">Depois</button><button id="bannerBackup" class="primary" type="button">Fazer backup</button></div>
+<section class="card"><div class="datebar"><button id="prev" aria-label="Dia anterior">‹</button><input type="date" id="date" aria-label="Data"><button id="next" aria-label="Dia seguinte">›</button><button id="today">Hoje</button></div>
+<div id="dateLabel" class="datelabel" aria-live="polite"></div>
+<div class="stats" role="group" aria-label="Filtrar por situação"><button type="button" class="stat" data-filter="all"><strong id="total">0</strong>Total</button><button type="button" class="stat" data-filter="pending"><strong id="pending">0</strong>Pendentes</button><button type="button" class="stat" data-filter="done"><strong id="completed">0</strong>Concluídas</button></div></section>
+<section class="card"><div class="sectionhead"><h2>Atividades</h2><span class="small">Toque para editar</span></div><div class="filters"><select id="catFilter" aria-label="Filtrar categoria"></select></div><p class="swipehint">Deslize → editar · ← excluir</p><div id="list"></div></section>
+<section class="card" id="addSection"><h2>Nova pendência</h2><form id="addForm"><label for="title">Descrição da atividade</label><div class="addrow"><input id="title" required maxlength="250" placeholder="Descreva a atividade" autocomplete="off"><select id="category" aria-label="Categoria"></select><button class="primary" aria-label="Adicionar pendência">+ Adicionar</button></div></form></section>
+<div class="copybar"><button id="copy" type="button" class="hidden">↪ Trazer pendências anteriores</button></div></div>
+<div id="settings" class="page hidden"><section class="card"><h2>Categorias</h2><form id="catForm" class="row"><input id="newCat" class="grow" maxlength="45" required placeholder="Nova categoria"><button>Criar</button></form><div id="categories"></div></section>
+<section class="card"><h2>Backup</h2><p id="lastBackup" class="small"></p><p class="small">Salve seus dados em um arquivo JSON para poder restaurá-los.</p><button id="export">💾 Salvar backup</button><p id="backupHint" class="small"></p><label for="import">Importar backup</label><input id="import" type="file" accept=".json,application/json"><p class="small">A importação substitui os dados atuais (é possível desfazer logo em seguida).</p></section><footer>Os dados ficam neste dispositivo. Faça backups periódicos.</footer></div></main>
+<button id="fab" class="fab" type="button" aria-label="Nova pendência">+</button>
+<div id="toast" class="toast hidden" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastAction" type="button" class="hidden"></button></div>
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><section class="card"><h2 id="modalTitle"></h2><form id="modalForm" novalidate><div id="modalBody"></div><p id="modalError" class="error" role="alert"></p><div class="modalactions"><button type="button" id="modalCancel">Cancelar</button><button id="modalOk" class="primary" type="submit">Salvar</button></div></form></section></div>
+<nav class="nav" aria-label="Abas"><button id="tabAgenda" class="active" aria-current="page">☑️ Pendências</button><button id="tabSettings">⚙️ Categorias e Backup</button></nav><script src="app.js" defer></script></body></html>
