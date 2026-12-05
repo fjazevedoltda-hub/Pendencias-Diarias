@@ -1,7 +1,7 @@
 "use strict";
-// Pendências Diárias V12
-const APP_VERSION='V12';
-const KEY='pendencias-pwa-v1',THEME='pendencias-theme',LAST_BACKUP='pendencias-last-backup',DONE_COLLAPSED='pendencias-done-collapsed';
+// Pendências Diárias V13
+const APP_VERSION='V13';
+const KEY='pendencias-pwa-v1',THEME='pendencias-theme',LAST_BACKUP='pendencias-last-backup',DONE_COLLAPSED='pendencias-done-collapsed',LATE_COLLAPSED='pendencias-late-collapsed';
 const $=id=>document.getElementById(id);
 const localDate=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,today=()=>localDate(new Date());
 const parseDate=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
@@ -10,7 +10,14 @@ const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k
 
 let data;try{data=JSON.parse(localStorage.getItem(KEY))}catch{}
 if(!data||!Array.isArray(data.items)||!Array.isArray(data.categories))data={items:[],categories:['Pessoal','Trabalho','Outras']};
-data.categories=[...new Set(data.categories.filter(x=>typeof x==='string'&&x.trim()))];if(!data.categories.length)data.categories=['Pessoal','Trabalho','Outras'];
+const PALETTE=['#2f80ed','#27ae60','#e67e22','#9b51e0','#eb5757','#00a3a3','#c9a400','#d6338a','#6c7a89'];
+// V13: cor fica gravada em cada categoria (não muda ao excluir/reordenar outras)
+function nextColor(){const used=new Set(Object.values(data.colors));return PALETTE.find(c=>!used.has(c))||PALETTE[data.categories.length%PALETTE.length]}
+function normalize(){data.categories=[...new Set(data.categories.filter(x=>typeof x==='string'&&x.trim()))];if(!data.categories.length)data.categories=['Pessoal','Trabalho','Outras'];
+  const old=data.colors&&typeof data.colors==='object'?data.colors:{};data.colors={};
+  data.categories.forEach((c,i)=>{if(typeof old[c]==='string'&&/^#[0-9a-f]{6}$/i.test(old[c]))data.colors[c]=old[c]});
+  data.categories.forEach((c,i)=>{if(!data.colors[c])data.colors[c]=PALETTE[i%PALETTE.length]})}
+normalize();
 
 let statusFilter='all';
 const UA=navigator.userAgent||'';const IS_ANDROID=/Android/i.test(UA);const IS_IOS=/iPhone|iPad|iPod/i.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1);
@@ -21,55 +28,63 @@ const opt=(v,t)=>{const o=document.createElement('option');o.value=v;o.textConte
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
 
 // ---------- Cores das categorias (pela posição na lista) ----------
-const PALETTE=['#2f80ed','#27ae60','#e67e22','#9b51e0','#eb5757','#00a3a3','#c9a400','#d6338a','#6c7a89'];
-const catColor=c=>{const i=data.categories.indexOf(c);return PALETTE[(i<0?PALETTE.length-1:i)%PALETTE.length]};
+const catColor=c=>data.colors[c]||PALETTE[PALETTE.length-1];
+const buzz=()=>{try{navigator.vibrate?.(12)}catch{}};
+const shortDate=s=>{const t=parseDate(s).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'});return t.charAt(0).toUpperCase()+t.slice(1)};
+const IS_TOUCH=matchMedia('(pointer:coarse)').matches;
 function chip(c){const s=el('span','chip');const dot=el('i');dot.style.background=catColor(c);s.append(dot,document.createTextNode(c));return s}
 
 // ---------- Aviso flutuante com "Desfazer" ----------
 let toastTimer;
-function toast(msg,action){const t=$('toast');$('toastMsg').textContent=msg;const b=$('toastAction');
-  if(action){b.textContent=action.label;b.onclick=()=>{hideToast();action.run()};b.classList.remove('hidden')}else{b.onclick=null;b.classList.add('hidden')}
+function toast(msg,action,action2){const t=$('toast');$('toastMsg').textContent=msg;
+  for(const [id,a] of [['toastAction',action],['toastAction2',action2]]){const b=$(id);
+    if(a){b.textContent=a.label;b.onclick=()=>{hideToast();a.run()};b.classList.remove('hidden')}else{b.onclick=null;b.classList.add('hidden')}}
   t.classList.remove('hidden');document.body.classList.add('toast-open');clearTimeout(toastTimer);toastTimer=setTimeout(hideToast,action?6000:3500)}
 function hideToast(){$('toast').classList.add('hidden');document.body.classList.remove('toast-open')}
-function withUndo(msg,change){const snapshot=JSON.stringify(data);change();save();render();
-  toast(msg,{label:'Desfazer',run:()=>{data=JSON.parse(snapshot);save();render();toast('Ação desfeita.')}})}
+const undoAction=snapshot=>({label:'Desfazer',run:()=>{data=JSON.parse(snapshot);save();render();toast('Ação desfeita.')}});
+function withUndo(msg,change){const snapshot=JSON.stringify(data);change();save();render();toast(msg,undoAction(snapshot))}
 
 // ---------- Janela (modal) genérica ----------
 let modalResolve=null;
-function openModal({title,message,fields=[],ok='Salvar',danger=false,validate}){
+function openModal({title,message,fields=[],ok='Salvar',danger=false,validate,onDelete=false,autofocus=true}){
   closeSwipe();
   $('modalTitle').textContent=title;const body=$('modalBody');body.replaceChildren();$('modalError').textContent='';
   if(message)body.append(el('p','modalmsg',message));
   const inputs={};
   for(const f of fields){const id='mf_'+f.id;const lab=el('label',null,f.label);lab.htmlFor=id;let input;
+    if(f.type==='check'){input=document.createElement('input');input.type='checkbox';input.id=id;input.checked=!!f.value;inputs[f.id]=input;
+      const l=el('label','checkfield');l.htmlFor=id;l.append(input,document.createTextNode(' '+f.label));body.append(l);continue}
     if(f.type==='select'){input=document.createElement('select');input.append(...f.options.map(o=>opt(o,o)));}
     else{input=document.createElement('input');input.autocomplete='off';if(f.type)input.type=f.type;if(f.maxlength)input.maxLength=f.maxlength}
     input.id=id;input.value=f.value??'';inputs[f.id]=input;body.append(lab,input)}
   const okBtn=$('modalOk');okBtn.textContent=ok;okBtn.classList.toggle('dangerbtn',danger);
+  $('modalDelete').classList.toggle('hidden',!onDelete);$('modalForm').querySelector('.modalactions').classList.toggle('has-del',!!onDelete);
   $('modal').classList.remove('hidden');document.body.classList.add('modal-open');pushBack('modal');
-  const first=fields.length&&fields[0].type!=='select'?inputs[fields[0].id]:null;
-  if(first){first.focus();try{first.setSelectionRange(first.value.length,first.value.length)}catch{}}else okBtn.focus();
+  const first=autofocus&&fields.length&&!['select','check','date'].includes(fields[0].type)?inputs[fields[0].id]:null;
+  if(first){first.focus();try{first.setSelectionRange(first.value.length,first.value.length)}catch{}}else if(!IS_TOUCH)okBtn.focus();
   return new Promise(res=>{modalResolve=vals=>{res(vals)};$('modalForm').onsubmit=e=>{e.preventDefault();
-    const vals={};for(const k in inputs)vals[k]=inputs[k].value;
+    const vals={};for(const k in inputs)vals[k]=inputs[k].type==='checkbox'?inputs[k].checked:inputs[k].value;
     const err=validate?.(vals);if(err){$('modalError').textContent=err;return}closeModal(vals)}})}
 function closeModal(vals=null,fromBack=false){if(!fromBack)popBack('modal');if(document.activeElement)document.activeElement.blur();$('modal').classList.add('hidden');document.body.classList.remove('modal-open');const r=modalResolve;modalResolve=null;r?.(vals)}
 $('modalCancel').addEventListener('click',()=>closeModal());
+$('modalDelete').addEventListener('click',()=>closeModal('delete'));
 $('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modalResolve)closeModal()});
 
 // ---------- Ações sobre pendências ----------
 async function editItem(x){
   const cats=data.categories.includes(x.category)?data.categories:[x.category,...data.categories];
-  const v=await openModal({title:'Editar pendência',fields:[{id:'title',label:'Descrição da atividade',value:x.title,maxlength:250},{id:'date',label:'Data',type:'date',value:x.date},{id:'category',label:'Categoria',type:'select',options:cats,value:x.category}],
+  const v=await openModal({title:'Editar pendência',autofocus:!IS_TOUCH,onDelete:true,fields:[{id:'title',label:'Descrição da atividade',value:x.title,maxlength:250},{id:'date',label:'Data',type:'date',value:x.date},{id:'category',label:'Categoria',type:'select',options:cats,value:x.category},{id:'important',label:'⭐ Importante (fica no topo da lista)',type:'check',value:x.important}],
     validate:v=>!v.title.trim()?'A atividade não pode ficar vazia.':!/^\d{4}-\d{2}-\d{2}$/.test(v.date)?'Informe uma data válida.':null});
-  if(!v)return;const item=data.items.find(i=>i.id===x.id);if(!item)return;
-  const moved=v.date!==item.date;
-  item.title=v.title.trim().slice(0,250);item.category=v.category;item.date=v.date;save();render();
-  if(moved){const d=parseDate(v.date).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'});
-    toast(`Pendência movida para ${d}.`,{label:'Ver dia',run:()=>{$('date').value=v.date;render()}})}
-  else toast('Pendência atualizada.')}
-function deleteItem(x){withUndo('Pendência excluída.',()=>{data.items=data.items.filter(i=>i.id!==x.id)})}
-function toggleDone(x,done){const item=data.items.find(i=>i.id===x.id);if(!item)return;item.done=done;save();render()}
+  if(!v)return;if(v==='delete')return deleteItem(x);
+  const item=data.items.find(i=>i.id===x.id);if(!item)return;
+  const snapshot=JSON.stringify(data),moved=v.date!==item.date;
+  item.title=v.title.trim().slice(0,250);item.category=v.category;item.date=v.date;if(v.important)item.important=true;else delete item.important;
+  save();render();
+  if(moved)toast(`Movida para ${shortDate(v.date)}.`,undoAction(snapshot),{label:'Ver dia',run:()=>{$('search').value='';$('date').value=v.date;render()}});
+  else toast('Pendência atualizada.',undoAction(snapshot))}
+function deleteItem(x){buzz();withUndo('Pendência excluída.',()=>{data.items=data.items.filter(i=>i.id!==x.id)})}
+function toggleDone(x,done){const item=data.items.find(i=>i.id===x.id);if(!item)return;item.done=done;if(done)buzz();save();render()}
 
 // ---------- Deslizar para revelar ações ----------
 let openRow=null;
@@ -87,14 +102,16 @@ function enableSwipe(wrap,row){const REVEAL=92;let sx=0,sy=0,dx=0,mode=null,base
   row.addEventListener('touchend',end,{passive:true});row.addEventListener('touchcancel',end,{passive:true})}
 
 // ---------- Renderização ----------
-function itemRow(x){
+function itemRow(x,showDate=false){
   const wrap=el('div','itemwrap'+(x.done?' done':''));
   const bg=el('div','swipebg');const bEdit=el('button','bgedit','✎ Editar');bEdit.type='button';bEdit.addEventListener('click',()=>{closeSwipe();editItem(x)});
   const bDel=el('button','bgdel','🗑 Excluir');bDel.type='button';bDel.addEventListener('click',()=>{closeSwipe();deleteItem(x)});bg.append(bEdit,bDel);
   const row=el('div','item'+(x.done?' done':''));
   const lab=el('label','check');const check=document.createElement('input');check.type='checkbox';check.checked=!!x.done;check.setAttribute('aria-label',(x.done?'Reabrir ':'Concluir ')+x.title);check.addEventListener('change',()=>toggleDone(x,check.checked));lab.append(check);
   const text=el('div','text');text.setAttribute('role','button');text.tabIndex=0;text.setAttribute('aria-label','Editar '+x.title);
-  text.append(el('div','title',x.title),chip(x.category));
+  const tl=el('div','title'+(x.important?' imp':''));if(x.important)tl.append(el('span','star','★ '));tl.append(document.createTextNode(x.title));
+  const meta=el('div','meta');meta.append(chip(x.category));if(showDate){const d=el('span','datetag'+(!x.done&&x.date<today()?' late':''),shortDate(x.date));meta.append(d)}
+  text.append(tl,meta);
   text.addEventListener('click',()=>{if(openRow){closeSwipe();return}editItem(x)});
   text.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();editItem(x)}});
   const actions=el('div','actions');const e1=el('button',null,'Editar');e1.type='button';e1.addEventListener('click',()=>editItem(x));const e2=el('button','danger','Excluir');e2.type='button';e2.addEventListener('click',()=>deleteItem(x));actions.append(e1,e2);
@@ -116,44 +133,59 @@ function render(){
   document.querySelectorAll('.stat').forEach(b=>{const a=b.dataset.filter===statusFilter;b.classList.toggle('active',a);b.setAttribute('aria-pressed',a)});
   // selects de categoria
   const selected=$('category').value;$('category').replaceChildren(...data.categories.map(c=>opt(c,c)));if(data.categories.includes(selected))$('category').value=selected;
-  const cat=$('catFilter').value;$('catFilter').replaceChildren(opt('','Todas as categorias'),...data.categories.map(c=>opt(c,c)));$('catFilter').value=data.categories.includes(cat)?cat:'';
+  const cat=$('catFilter').value;$('catFilter').replaceChildren(opt('','Todas'),...data.categories.map(c=>opt(c,c)));$('catFilter').value=data.categories.includes(cat)?cat:'';
   // lista
-  const catF=$('catFilter').value;
-  const byCat=items.filter(x=>!catF||x.category===catF);
-  const sortFn=(a,b)=>a.title.localeCompare(b.title,'pt-BR',{sensitivity:'base',numeric:true});
-  const pending=byCat.filter(x=>!x.done).sort(sortFn),finished=byCat.filter(x=>x.done).sort(sortFn);
+  const catF=$('catFilter').value,q=$('search').value.trim().toLocaleLowerCase('pt-BR');
+  const sortFn=(a,b)=>(!!b.important-!!a.important)||a.title.localeCompare(b.title,'pt-BR',{sensitivity:'base',numeric:true});
   const list=$('list');list.replaceChildren();
   const showPending=statusFilter!=='done',showDone=statusFilter!=='pending';
-  if(showPending)pending.forEach(x=>list.append(itemRow(x)));
-  if(showDone&&finished.length){
-    if(statusFilter==='all'){const t=el('button','donetoggle',`${doneCollapsed?'▸':'▾'} Concluídas (${finished.length})`);t.type='button';t.setAttribute('aria-expanded',!doneCollapsed);
-      t.addEventListener('click',()=>{doneCollapsed=!doneCollapsed;store.set(DONE_COLLAPSED,doneCollapsed?'1':'0');render()});list.append(t);if(!doneCollapsed)finished.forEach(x=>list.append(itemRow(x)))}
-    else finished.forEach(x=>list.append(itemRow(x)))}
-  const visible=(showPending?pending.length:0)+(showDone?finished.length:0);
-  if(!visible){const msg=!items.length?'Nada para este dia. Toque em + para adicionar.':statusFilter==='pending'&&!catF?'Tudo concluído por hoje! 🎉':'Nenhuma atividade neste filtro.';list.append(el('p','empty',msg))}
+  const okStatus=x=>x.done?showDone:showPending;
+  if(q){ // V13: busca em todos os dias
+    const res=data.items.filter(x=>(!catF||x.category===catF)&&okStatus(x)&&(x.title+' '+x.category).toLocaleLowerCase('pt-BR').includes(q))
+      .sort((a,b)=>(a.done-b.done)||b.date.localeCompare(a.date)||sortFn(a,b));
+    list.append(el('p','resultcount',res.length?`${res.length} resultado${res.length===1?'':'s'} em todos os dias`:'Nenhuma pendência encontrada.'));
+    res.slice(0,200).forEach(x=>list.append(itemRow(x,true)));
+  }else{
+    const byCat=items.filter(x=>!catF||x.category===catF);
+    const pending=byCat.filter(x=>!x.done).sort(sortFn),finished=byCat.filter(x=>x.done).sort(sortFn);
+    // V13: atrasadas aparecem no dia de hoje
+    const late=date===today()&&showPending?previousCandidates(date).filter(x=>!catF||x.category===catF).sort((a,b)=>a.date.localeCompare(b.date)||sortFn(a,b)):[];
+    if(late.length){const lc=store.get(LATE_COLLAPSED)==='1';const t=el('button','donetoggle latetoggle',`${lc?'▸':'▾'} ⚠ Atrasadas (${late.length})`);t.type='button';t.setAttribute('aria-expanded',!lc);
+      t.addEventListener('click',()=>{store.set(LATE_COLLAPSED,lc?'0':'1');render()});list.append(t);if(!lc)late.forEach(x=>list.append(itemRow(x,true)));
+      if(pending.length||finished.length)list.append(el('div','sep','Hoje'))}
+    if(showPending)pending.forEach(x=>list.append(itemRow(x)));
+    if(showDone&&finished.length){
+      if(statusFilter==='all'){const t=el('button','donetoggle',`${doneCollapsed?'▸':'▾'} Concluídas (${finished.length})`);t.type='button';t.setAttribute('aria-expanded',!doneCollapsed);
+        t.addEventListener('click',()=>{doneCollapsed=!doneCollapsed;store.set(DONE_COLLAPSED,doneCollapsed?'1':'0');render()});list.append(t);if(!doneCollapsed)finished.forEach(x=>list.append(itemRow(x)))}
+      else finished.forEach(x=>list.append(itemRow(x)))}
+    const visible=(showPending?pending.length:0)+(showDone?finished.length:0)+late.length;
+    if(!visible){const msg=!items.length?'Nada para este dia. Toque em + para adicionar.':statusFilter==='pending'&&!catF?'Tudo concluído por hoje! 🎉':'Nenhuma atividade neste filtro.';list.append(el('p','empty',msg))}
+  }
   // botão trazer
-  const n=previousCandidates(date).length;$('copy').classList.toggle('hidden',!n);
+  const n=previousCandidates(date).length;$('copy').classList.toggle('hidden',!n||!!q);
   $('copy').textContent=`↪ Trazer ${n} pendência${n===1?'':'s'} anterior${n===1?'':'es'}`;
   // categorias (ajustes)
   const cats=$('categories');cats.replaceChildren();
   data.categories.forEach(c=>{const row=el('div','catrow');const name=el('span');name.append(chip(c));const actions=el('div','actions');
+    const cb=el('button','colorbtn');cb.type='button';cb.setAttribute('aria-label','Trocar cor de '+c);cb.title='Trocar cor';const sw=el('i');sw.style.background=catColor(c);cb.append(sw);
+    cb.addEventListener('click',()=>{const i=PALETTE.indexOf(data.colors[c]);data.colors[c]=PALETTE[(i+1)%PALETTE.length];save();render()});
     const ed=el('button',null,'Renomear');ed.type='button';ed.addEventListener('click',()=>renameCategory(c));
     const del=el('button','danger','Excluir');del.type='button';del.addEventListener('click',()=>deleteCategory(c));
-    actions.append(ed,del);row.append(name,actions);cats.append(row)});
+    actions.append(cb,ed,del);row.append(name,actions);cats.append(row)});
   renderBackup()}
 
 // ---------- Categorias ----------
 async function renameCategory(c){const v=await openModal({title:'Renomear categoria',fields:[{id:'name',label:'Novo nome',value:c,maxlength:45}],
   validate:v=>{const n=v.name.trim();return !n?'Informe um nome.':data.categories.some(a=>a.toLowerCase()===n.toLowerCase()&&a!==c)?'Já existe uma categoria com esse nome.':null}});
   if(!v)return;const n=v.name.trim().slice(0,45);if(n===c)return;
-  data.categories=data.categories.map(a=>a===c?n:a);data.items.forEach(i=>{if(i.category===c)i.category=n});save();render();toast('Categoria renomeada.')}
+  data.categories=data.categories.map(a=>a===c?n:a);data.colors[n]=data.colors[c];delete data.colors[c];data.items.forEach(i=>{if(i.category===c)i.category=n});save();render();toast('Categoria renomeada.')}
 async function deleteCategory(c){if(data.categories.length<=1)return toast('Mantenha pelo menos uma categoria.');
   const others=data.categories.filter(a=>a!==c);const count=data.items.filter(i=>i.category===c).length;
   const v=await openModal({title:`Excluir “${c}”?`,message:count?`${count} atividade(s) desta categoria serão movidas para:`:'Nenhuma atividade usa esta categoria.',
     fields:count?[{id:'to',label:'Mover para',type:'select',options:others,value:others[0]}]:[],ok:'Excluir',danger:true});
   if(!v)return;const to=v.to||others[0];
-  withUndo('Categoria excluída.',()=>{data.items.forEach(i=>{if(i.category===c)i.category=to});data.categories=others})}
-$('catForm').addEventListener('submit',e=>{e.preventDefault();const c=$('newCat').value.trim().slice(0,45);if(!c||data.categories.some(x=>x.toLowerCase()===c.toLowerCase()))return toast('Categoria inválida ou já existente.');data.categories.push(c);$('newCat').value='';save();render();toast('Categoria criada.')});
+  withUndo('Categoria excluída.',()=>{data.items.forEach(i=>{if(i.category===c)i.category=to});data.categories=others;delete data.colors[c]})}
+$('catForm').addEventListener('submit',e=>{e.preventDefault();const c=$('newCat').value.trim().slice(0,45);if(!c||data.categories.some(x=>x.toLowerCase()===c.toLowerCase()))return toast('Categoria inválida ou já existente.');data.colors[c]=nextColor();data.categories.push(c);$('newCat').value='';save();render();toast('Categoria criada.')});
 
 // ---------- Cadastro ----------
 $('addForm').addEventListener('submit',e=>{e.preventDefault();const title=$('title').value.trim();if(!title)return;data.items.push({id:uid(),date:$('date').value,title:title.slice(0,250),category:$('category').value,done:false});if(save()){$('title').value='';$('title').blur();render();toast('Pendência adicionada.');requestAnimationFrame(()=>{document.body.classList.remove('keyboard-open');window.scrollTo({left:0,top:window.scrollY,behavior:'instant'})})}});
@@ -172,6 +204,8 @@ for(const [id,delta] of [['prev',-1],['next',1]])$(id).addEventListener('click',
 $('today').addEventListener('click',()=>{$('date').value=today();render()});
 $('date').addEventListener('change',()=>{if(!$('date').value)$('date').value=today();render()});
 $('catFilter').addEventListener('change',render);
+$('search').addEventListener('input',render);
+$('search').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
 document.querySelectorAll('.stat').forEach(b=>b.addEventListener('click',()=>{statusFilter=b.dataset.filter;render()}));
 
 // ---------- Tema ----------
@@ -198,7 +232,7 @@ $('export').addEventListener('click',exportBackup);$('bannerBackup').addEventLis
 $('import').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const obj=JSON.parse(await file.text());
   if(!obj||!Array.isArray(obj.categories)||!Array.isArray(obj.items)||!obj.categories.length||!obj.categories.every(c=>typeof c==='string')||!obj.items.every(i=>typeof i.id==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(i.date)&&typeof i.title==='string'&&typeof i.category==='string'&&typeof i.done==='boolean'))throw Error('Formato inválido');
   const ok=await openModal({title:'Importar backup?',message:`O arquivo tem ${obj.items.length} atividade(s) e ${obj.categories.length} categoria(s). Todos os dados atuais serão substituídos.`,ok:'Substituir',danger:true});if(!ok)return;
-  withUndo('Backup importado.',()=>{data={categories:[...new Set(obj.categories)],items:obj.items}})}catch(err){toast('Não foi possível importar: '+err.message)}finally{e.target.value=''}});
+  withUndo('Backup importado.',()=>{data={categories:[...new Set(obj.categories)],items:obj.items,colors:obj.colors};normalize()})}catch(err){toast('Não foi possível importar: '+err.message)}finally{e.target.value=''}});
 
 // ---------- Botão Voltar (Android) ----------
 const backStack=[];let ignorePops=0;
@@ -219,7 +253,17 @@ if('IntersectionObserver'in window)new IntersectionObserver(([en])=>document.bod
 
 $('appVersion').textContent=APP_VERSION;$('appVersionFooter').textContent=APP_VERSION;
 $('date').value=today();render();backupHint();
-if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>toast('Não foi possível ativar o cache offline.'));
+// V13: ao voltar para o app, atualiza "Hoje" se virou o dia e procura versão nova
+let shownToday=today(),swReg=null;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;const t=today();
+  if(t!==shownToday){if($('date').value===shownToday)$('date').value=t;shownToday=t;render()}swReg?.update().catch(()=>{})});
+// V13: aviso "Nova versão disponível"
+if('serviceWorker'in navigator&&location.protocol.startsWith('http')){
+  const offer=w=>{$('updateBanner').classList.remove('hidden');$('updateNow').onclick=()=>{$('updateNow').disabled=true;w.postMessage('skipWaiting')}};
+  let reloading=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!reloading){reloading=true;location.reload()}});
+  navigator.serviceWorker.register('./sw.js').then(reg=>{swReg=reg;if(reg.waiting&&navigator.serviceWorker.controller)offer(reg.waiting);
+    reg.addEventListener('updatefound',()=>{const w=reg.installing;w?.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)offer(w)})})})
+  .catch(()=>toast('Não foi possível ativar o cache offline.'))}
 
 // iOS Safari: mantém o formulário visível com o teclado aberto e restaura a tela ao fechar.
 (function(){const input=$('title'),section=$('addSection');let baseHeight=window.visualViewport?.height||window.innerHeight;let focused=false;let timer;

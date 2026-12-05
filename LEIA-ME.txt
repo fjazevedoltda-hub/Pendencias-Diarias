@@ -1,9 +1,24 @@
-PENDENCIAS DIARIAS V12
+PENDENCIAS DIARIAS V13
 
-Novidade da V12:
-- Ao editar uma pendencia, agora e possivel alterar a DATA (alem da descricao e da categoria). Se a data mudar, a pendencia some do dia atual e o aviso oferece "Ver dia" para ir ate a nova data.
-- Numero da versao (V12) aparece ao lado do titulo e no rodape da aba Categorias e Backup.
-- Cache offline renomeado (v12) para o aparelho baixar os arquivos novos.
+Novidades da V13 (uso e experiencia):
+1. Busca: campo "Buscar em todos os dias" procura pela descricao ou categoria em qualquer data. Os resultados mostram o dia de cada pendencia.
+2. Atrasadas: no dia de hoje, as pendencias nao concluidas de dias anteriores aparecem no topo em "Atrasadas (n)", com a data em vermelho. Da para concluir ou editar direto dali. O botao "Trazer" continua existindo.
+3. Importante: na edicao, marque "Importante" para a pendencia ficar no topo da lista, com estrela.
+4. Excluir dentro da janela de edicao (botao de lixeira), alem do deslizar.
+5. Desfazer tambem na edicao: o aviso apos salvar tem "Desfazer" (e "Ver dia" quando a data muda).
+6. No celular, a janela de edicao nao abre mais o teclado sozinha (fica mais facil trocar so a data ou a categoria).
+7. Cores fixas por categoria: a cor nao muda mais ao excluir outra categoria. Em Categorias, o botao com a bolinha colorida troca a cor.
+8. Se o app ficar aberto de um dia para o outro, ao voltar para ele o "Hoje" e atualizado.
+9. Aviso "Nova versao disponivel" com botao Atualizar quando voce publicar uma versao nova.
+10. Vibracao curta ao concluir e excluir (Android).
+
+Formato dos dados: compativel. Backups antigos importam normalmente; os novos incluem as cores das categorias e a marca "importante".
+
+Atualizacao para a V13: depois de publicar, feche o app por completo (tire da lista de apps abertos) e abra de novo. A partir da V13, as proximas atualizacoes mostram o aviso "Nova versao disponivel".
+Ao publicar novas versoes: troque APP_VERSION no app.js e o nome do CACHE no sw.js.
+
+--- Historico V12 ---
+- Editar pendencia permite alterar a data. Numero da versao na tela.
 
 --- Historico V11 (Android) ---
 
