@@ -1,4 +1,7 @@
-PENDENCIAS DIARIAS V14.4
+PENDENCIAS DIARIAS V14.5
+
+V14.5: botao "Abrir app Arquivos" (iPhone) / "Abrir Downloads" (Android) no painel do Calendario e na secao Backup. Ele abre o app/pasta; o arquivo em si precisa ser tocado la dentro (o navegador nao permite abrir um arquivo especifico do aparelho).
+
 
 V14.4: botao "Calendario" corrigido no iPhone (antes ficava carregando). Agora ele mostra duas opcoes:
 - Agenda do iPhone: abre o menu Compartilhar com o arquivo do evento (com alarme). Toque em "Calendario" se aparecer; se nao, "Salvar em Arquivos" e depois toque no arquivo no app Arquivos.

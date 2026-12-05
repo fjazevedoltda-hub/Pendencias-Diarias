@@ -1,5 +1,5 @@
 // Janela de nova/editar pendência, concluir, excluir e lembrete no Calendário
-import {$,today,addDays,nextMonday,shortDate,prefs,P,IS_TOUCH,IS_IOS,REPEATS,DATE_RE,buzz,uid,pad,parseDate,localDate} from './util.js';
+import {filesButton,$,today,addDays,nextMonday,shortDate,prefs,P,IS_TOUCH,IS_IOS,REPEATS,DATE_RE,buzz,uid,pad,parseDate,localDate} from './util.js';
 import {data,commit,snapshot,notify} from './store.js';
 import {openModal,toast,undoAction,withUndo,setModalError} from './ui.js';
 import {addTask,updateTask,findItem,isDuplicate,setDone,removeTask} from './tasks.js';
@@ -78,8 +78,9 @@ function calendarPanel(i){
   const b2=document.createElement('button');b2.type='button';b2.textContent='🗓 Google Agenda';
   b2.addEventListener('click',()=>window.open(googleCalendarUrl(t),'_blank'));
   const tip=document.createElement('p');tip.className='fieldhint';
-  tip.textContent=IS_IOS?'Agenda do iPhone: no menu que abrir, toque em “Calendário” se aparecer; se não, escolha “Salvar em Arquivos” e depois toque no arquivo no app Arquivos para adicionar.':'Agenda do aparelho: abra o arquivo baixado para adicionar o evento.';
-  p.append(b1,b2,tip);ex.append(p);
+  tip.textContent=IS_IOS?'Agenda do iPhone: no menu que abrir, toque em “Calendário” se aparecer; se não, escolha “Salvar em Arquivos”. Depois toque em “Abrir app Arquivos”, abra o arquivo .ics e toque em “Adicionar ao Calendário”.'
+    :IS_ANDROID?'Agenda do aparelho: o arquivo vai para Downloads. Toque em “Abrir Downloads” e abra o arquivo .ics. No Android, o Google Agenda costuma ser mais prático.':'Agenda do aparelho: abra o arquivo baixado para adicionar o evento.';
+  p.append(b1,b2);const fb=filesButton();if(fb)p.append(fb);p.append(tip);ex.append(p);
 }
 async function shareICS(t){
   const ics=buildICS(t),name='lembrete-'+t.date+'.ics';

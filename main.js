@@ -1,5 +1,5 @@
 // Pendências Diárias — inicialização e eventos da tela
-import {$,today,addDays,parseDate,localDate,pad,prefs,P,IS_IOS,IS_ANDROID} from './util.js';
+import {filesButton,$,today,addDays,parseDate,localDate,pad,prefs,P,IS_IOS,IS_ANDROID} from './util.js';
 import {load,data,loadProblem,onChange,onSaveError,commit,migrate,setData,snapshotIfNeeded,protectStorage} from './store.js';
 import {ui,toast,hideToast,withUndo,openModal,backHandlers,pushBack,popBack} from './ui.js';
 import {render,renderBackup,closeSwipe,swipeOpen} from './render.js';
@@ -50,6 +50,7 @@ function exportBackup(){const json=JSON.stringify(data,null,2),name='backup-pend
 $('export').addEventListener('click',exportBackup);$('bannerBackup').addEventListener('click',exportBackup);
 $('bannerLater').addEventListener('click',()=>{$('backupBanner').dataset.later=today();$('backupBanner').classList.add('hidden')});
 $('backupHint').innerHTML=IS_IOS?'No iPhone, toque em <b>Salvar em Arquivos</b> e escolha a pasta <b>Downloads</b>. Também dá para enviar por e-mail, WhatsApp ou Drive.':IS_ANDROID?'No Android, o arquivo vai para a pasta <b>Downloads</b>. Use <b>Compartilhar</b> no aviso para enviar ao Drive, e-mail ou WhatsApp.':'O arquivo será salvo na pasta de downloads do navegador.';
+{const fb=filesButton();if(fb)$('filesSlot').append(fb)}
 $('import').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;
   try{const d=migrate(JSON.parse(await file.text()));
     const ok=await openModal({title:'Importar backup?',message:`O arquivo tem ${d.items.length} atividade(s) e ${d.categories.length} categoria(s). Todos os dados atuais serão substituídos.`,ok:'Substituir',danger:true});

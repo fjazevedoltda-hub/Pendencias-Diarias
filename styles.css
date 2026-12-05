@@ -134,6 +134,8 @@ details.more{margin-top:10px;border-top:1px solid var(--line);padding-top:4px}
 details.more summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--blue);padding:8px 0;list-style:none}
 details.more summary::-webkit-details-marker{display:none}
 details.more summary::before{content:'▸ '}details.more[open] summary::before{content:'▾ '}
+.btnlink{display:flex;align-items:center;justify-content:center;flex:1 1 100%;min-height:38px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--blue);font-size:13px;font-weight:600;text-decoration:none;padding:6px 9px}
+#filesSlot .btnlink{margin-top:6px}
 .calpanel{flex:1 1 100%;background:var(--soft);border-radius:10px;padding:8px 10px;display:flex;flex-wrap:wrap;gap:6px}
 .calpanel p{flex:1 1 100%;margin:0;font-size:13px}.calpanel button{flex:1 1 40%;font-size:13px;min-height:38px}
 .extras{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.extras button{flex:1 1 auto;font-size:13px;min-height:36px}

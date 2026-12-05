@@ -31,4 +31,8 @@ const UA=navigator.userAgent||'';
 export const IS_ANDROID=/Android/i.test(UA);
 export const IS_IOS=/iPhone|iPad|iPod/i.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1);
 export const IS_TOUCH=matchMedia('(pointer:coarse)').matches;
+// Abre o app Arquivos (iPhone) ou a pasta Downloads (Android). Não abre um arquivo específico.
+export const FILES_LINK=IS_IOS?{href:'shareddocuments://',label:'📂 Abrir app Arquivos'}
+  :IS_ANDROID?{href:'intent:#Intent;action=android.intent.action.VIEW_DOWNLOADS;end',label:'📂 Abrir Downloads'}:null;
+export function filesButton(){if(!FILES_LINK)return null;const a=document.createElement('a');a.className='btnlink';a.href=FILES_LINK.href;a.textContent=FILES_LINK.label;return a}
 export const buzz=()=>{try{navigator.vibrate?.(12)}catch{}};

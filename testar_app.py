@@ -127,6 +127,7 @@ def main():
         ok('link do Google Agenda com data, hora e repetição', 'calendar.google.com' in gurl and 'T143000' in gurl and 'FREQ%3DWEEKLY' in gurl)
         pg.click('text=Enviar relatório mensal'); pg.click('#modalExtras >> text=Calendário')
         ok('botão Calendário mostra as duas opções', pg.locator('#calPanel button').count() == 2)
+        ok('botão Abrir app Arquivos no iPhone', pg.locator('#calPanel a.btnlink').get_attribute('href') == 'shareddocuments://')
         pg.click('#modalCancel')
 
         # Aba Categorias e Backup
