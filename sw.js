@@ -2,7 +2,7 @@
 const VERSION=new URL(self.location).searchParams.get('v')||(importScripts('./version.js'),self.APP_VERSION);
 const CACHE='pendencias-diarias-'+VERSION;
 const FILES=['./','./index.html','./styles.css','./version.js','./manifest.webmanifest',
-  './js/main.js','./js/util.js','./js/store.js','./js/ui.js','./js/tasks.js','./js/taskform.js','./js/cats.js','./js/render.js',
+  './main.js','./util.js','./store.js','./ui.js','./tasks.js','./taskform.js','./cats.js','./render.js',
   './icon-192.png','./icon-512.png','./icon-maskable-192.png','./icon-maskable-512.png'];
 
 // Instala e fica aguardando: o app mostra "Nova versão disponível" e só troca quando o usuário toca em Atualizar.

@@ -1,4 +1,10 @@
-PENDENCIAS DIARIAS V14
+PENDENCIAS DIARIAS V14.1
+
+V14.1 (correcao de publicacao):
+- Todos os arquivos ficam na mesma pasta (sem a pasta js/). Assim da para enviar ao GitHub ate pelo iPhone, que nao envia pastas.
+- Se o app nao iniciar, aparece um aviso vermelho dizendo qual arquivo faltou ou qual foi o erro.
+- Se existir a pasta js/ da V14 no GitHub, pode apagar.
+
 
 Novidades da V14 (pensadas para iPhone):
 
@@ -26,7 +32,7 @@ DETALHES
 - Busca tambem nas observacoes. Teclado/leitor de tela: foco fica dentro da janela aberta.
 
 CODIGO
-- Separado em arquivos: index.html, styles.css, version.js e pasta js/ (main, store, tasks, taskform, render, ui, cats, util).
+- Separado em arquivos: index.html, styles.css, version.js, main.js, store.js, tasks.js, taskform.js, render.js, ui.js, cats.js, util.js.
 - Versao em UM so lugar: version.js. Ao publicar, mude so ali (tela e cache offline usam esse valor).
 - testes/testar_app.py: testes automaticos (opcional; precisa de Python + Playwright). Rode antes de publicar.
 

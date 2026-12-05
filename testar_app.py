@@ -58,6 +58,7 @@ def main():
         pg.reload(); pg.wait_for_selector('#list .itemwrap'); pg.wait_for_timeout(300)
 
         ok('abre sem erros com dados da V13', not erros)
+        ok('app iniciou (sem aviso de falha)', pg.evaluate('window.__appOk===true'))
         ok('mostra a versão', pg.inner_text('#appVersion').startswith('V'))
         ok('atrasadas aparecem no topo', 'Atrasadas (2)' in pg.inner_text('#list'))
         ok('semana com 7 dias', pg.locator('#week .wday').count() == 7)
@@ -110,7 +111,7 @@ def main():
         pg.fill('#search', '')
 
         # Calendário (.ics)
-        ics = pg.evaluate("import('./js/taskform.js').then(m=>m.buildICS({title:'Teste, ok',date:'%s',remind:'14:30',repeat:'weekdays',notes:'a;b'}))" % D(0))
+        ics = pg.evaluate("import('./taskform.js').then(m=>m.buildICS({title:'Teste, ok',date:'%s',remind:'14:30',repeat:'weekdays',notes:'a;b'}))" % D(0))
         ok('arquivo de calendário com alarme e repetição', 'BEGIN:VALARM' in ics and 'BYDAY=MO,TU,WE,TH,FR' in ics and 'SUMMARY:Teste\\, ok' in ics and 'T143000' in ics)
 
         # Aba Categorias e Backup

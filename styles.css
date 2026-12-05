@@ -137,5 +137,6 @@ details.more summary::before{content:'▸ '}details.more[open] summary::before{c
 .modalactions.has-del{grid-template-columns:48px 1fr 1fr}
 body.modal-open{overflow:hidden}body.modal-open .nav,body.modal-open .toast{display:none}
 
+.bootfail{background:#ffe3e3;color:#7a1010;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px}.bootfail p{margin:6px 0 0;font-size:12px;overflow-wrap:anywhere}
 @media(max-width:360px){body{padding-left:8px;padding-right:8px}.card{padding:10px}.datebar{grid-template-columns:32px minmax(0,1fr) 32px 46px}}
 @media(prefers-reduced-motion:reduce){.item,.fab{transition:none}}

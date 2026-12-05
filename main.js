@@ -103,3 +103,4 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;cons
 // ---------- Início ----------
 $('date').value=today();render();checkReminders();checkUpdate();
 if(loadProblem)toast(loadProblem);
+window.__appOk=true;
