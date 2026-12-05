@@ -1,0 +1,105 @@
+// Pendências Diárias — inicialização e eventos da tela
+import {$,today,addDays,parseDate,localDate,pad,prefs,P,IS_IOS,IS_ANDROID} from './util.js';
+import {load,data,loadProblem,onChange,onSaveError,commit,migrate,setData,snapshotIfNeeded,protectStorage} from './store.js';
+import {ui,toast,hideToast,withUndo,openModal,backHandlers,pushBack,popBack} from './ui.js';
+import {render,renderBackup,closeSwipe,swipeOpen} from './render.js';
+import {openTask,goDay} from './taskform.js';
+import {sorter,bringForward,fixOrder} from './tasks.js';
+import {addCategory} from './cats.js';
+
+const VERSION=self.APP_VERSION||'?';
+load();snapshotIfNeeded();
+onChange(render);
+onSaveError(()=>toast('Falha ao salvar no armazenamento do aparelho.'));
+$('appVersion').textContent=VERSION;$('appVersionFooter').textContent=VERSION;
+
+// ---------- Datas e filtros ----------
+for(const [id,delta] of [['prev',-1],['next',1]])$(id).addEventListener('click',()=>{$('date').value=addDays($('date').value,delta);render()});
+$('today').addEventListener('click',()=>{$('date').value=today();render()});
+$('date').addEventListener('change',()=>{if(!$('date').value)$('date').value=today();render()});
+$('catFilter').addEventListener('change',render);
+$('search').addEventListener('input',render);
+$('search').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+document.querySelectorAll('.stat').forEach(b=>b.addEventListener('click',()=>{ui.statusFilter=b.dataset.filter;render()}));
+$('fab').addEventListener('click',()=>openTask(null));
+$('copy').addEventListener('click',()=>withUndo(r=>`${r.moved} pendência(s) trazida(s)`+(r.dropped?`, ${r.dropped} duplicada(s) removida(s).`:'.'),()=>bringForward($('date').value)));
+$('sortBtn').addEventListener('click',()=>{const date=$('date').value;
+  const list=data.items.filter(x=>x.date===date&&!x.done).sort(sorter()); // mantém a ordem que já aparece
+  prefs.set(P.SORT,'manual');fixOrder(list);ui.reorder=true;commit()});
+
+// ---------- Categorias ----------
+$('catForm').addEventListener('submit',e=>{e.preventDefault();if(addCategory($('newCat').value))$('newCat').value=''});
+
+// ---------- Tema: automático (segue o iPhone), claro ou escuro ----------
+const mq=matchMedia('(prefers-color-scheme: dark)');
+const THEMES={auto:'🌓 Auto',light:'☀️ Claro',dark:'🌙 Escuro'};
+function applyTheme(){const mode=prefs.get(P.THEME)||'auto',dark=mode==='dark'||(mode==='auto'&&mq.matches);
+  document.body.classList.toggle('dark',dark);$('theme').textContent=THEMES[mode]||THEMES.auto;$('theme').setAttribute('aria-label','Tema: '+(THEMES[mode]||'').slice(3));
+  document.querySelector('meta[name=theme-color]').content=dark?'#101925':'#1769aa'}
+$('theme').addEventListener('click',()=>{const order=['auto','light','dark'],cur=prefs.get(P.THEME)||'auto';prefs.set(P.THEME,order[(order.indexOf(cur)+1)%3]);applyTheme()});
+mq.addEventListener?.('change',applyTheme);applyTheme();
+
+// ---------- Backup ----------
+function markBackup(msg){prefs.set(P.LAST_BACKUP,today());renderBackup();toast(msg)}
+function downloadBackup(json,name){const url=URL.createObjectURL(new Blob([json],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);markBackup('Backup exportado.')}
+function backupFile(json,name){if(!(navigator.share&&navigator.canShare&&typeof File==='function'))return null;for(const type of ['application/json','text/plain']){try{const f=new File([json],name,{type});if(navigator.canShare({files:[f]}))return f}catch{}}return null}
+async function shareBackup(file,json,name){try{await navigator.share({files:[file],title:'Backup Pendências Diárias'});markBackup('Backup salvo.')}catch(err){if(err?.name==='AbortError')toast('Backup cancelado.');else downloadBackup(json,name)}}
+function exportBackup(){const json=JSON.stringify(data,null,2),name='backup-pendencias-'+today()+'.json',file=backupFile(json,name);
+  if(IS_IOS&&file)return shareBackup(file,json,name);
+  downloadBackup(json,name);if(IS_ANDROID&&file)toast('Backup salvo em Downloads.',{label:'Compartilhar',run:()=>shareBackup(file,json,name)})}
+$('export').addEventListener('click',exportBackup);$('bannerBackup').addEventListener('click',exportBackup);
+$('bannerLater').addEventListener('click',()=>{$('backupBanner').dataset.later=today();$('backupBanner').classList.add('hidden')});
+$('backupHint').innerHTML=IS_IOS?'No iPhone, toque em <b>Salvar em Arquivos</b> e escolha a pasta <b>Downloads</b>. Também dá para enviar por e-mail, WhatsApp ou Drive.':IS_ANDROID?'No Android, o arquivo vai para a pasta <b>Downloads</b>. Use <b>Compartilhar</b> no aviso para enviar ao Drive, e-mail ou WhatsApp.':'O arquivo será salvo na pasta de downloads do navegador.';
+$('import').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;
+  try{const d=migrate(JSON.parse(await file.text()));
+    const ok=await openModal({title:'Importar backup?',message:`O arquivo tem ${d.items.length} atividade(s) e ${d.categories.length} categoria(s). Todos os dados atuais serão substituídos.`,ok:'Substituir',danger:true});
+    if(ok)withUndo('Backup importado.',()=>setData(d))}
+  catch(err){toast('Não foi possível importar: '+(err.message||'arquivo inválido'))}finally{e.target.value=''}});
+
+// ---------- Abas e botão Voltar ----------
+function tab(name,fromBack=false){closeSwipe();const onSettings=document.body.classList.contains('on-settings');
+  if(name==='settings'&&!onSettings)pushBack('settings');else if(name==='agenda'&&onSettings&&!fromBack)popBack('settings');
+  if(name==='agenda'&&ui.reorder){ui.reorder=false;render()}
+  $('agenda').classList.toggle('hidden',name!=='agenda');$('settings').classList.toggle('hidden',name!=='settings');document.body.classList.toggle('on-settings',name==='settings');
+  for(const [id,on] of [['tabAgenda',name==='agenda'],['tabSettings',name==='settings']]){$(id).classList.toggle('active',on);if(on)$(id).setAttribute('aria-current','page');else $(id).removeAttribute('aria-current')}
+  hideToast();window.scrollTo(0,0)}
+$('tabAgenda').addEventListener('click',()=>tab('agenda'));$('tabSettings').addEventListener('click',()=>tab('settings'));
+backHandlers.settings=()=>tab('agenda',true);
+backHandlers.none=()=>{if(swipeOpen())closeSwipe()};
+
+// ---------- Lembretes (com o app aberto) ----------
+function checkReminders(){
+  const t=today(),now=new Date(),hm=pad(now.getHours())+':'+pad(now.getMinutes());
+  let seen;try{seen=JSON.parse(prefs.get(P.REMINDED)||'{}')}catch{seen={}}if(seen.date!==t)seen={date:t,ids:[]};
+  const due=data.items.filter(x=>x.date===t&&!x.done&&x.remind&&x.remind<=hm&&!seen.ids.includes(x.id));if(!due.length)return;
+  seen.ids.push(...due.map(x=>x.id));prefs.set(P.REMINDED,JSON.stringify(seen));
+  toast(due.length===1?`⏰ ${due[0].title}`:`⏰ ${due.length} lembretes para agora`,{label:'Ver',run:()=>goDay(t)});
+}
+setInterval(()=>{if(!document.hidden)checkReminders()},30000);
+
+// ---------- Armazenamento protegido ----------
+protectStorage().then(r=>{$('storageStatus').textContent=r==='yes'?'🔒 Armazenamento protegido pelo sistema.':r==='no'?'⚠️ O sistema não garantiu a proteção dos dados. No iPhone, use o app instalado na Tela de Início e faça backups.':''});
+
+// ---------- Atualizações do app ----------
+let swReg=null,updating=false;
+async function latestVersion(){try{const t=await (await fetch('./version.js?check='+Date.now(),{cache:'no-store'})).text();return /APP_VERSION\s*=\s*'([^']+)'/.exec(t)?.[1]||VERSION}catch{return VERSION}}
+function offer(w){$('updateBanner').classList.remove('hidden');$('updateNow').onclick=()=>{updating=true;$('updateNow').disabled=true;w.postMessage('skipWaiting')}}
+async function checkUpdate(){
+  if(!('serviceWorker'in navigator)||!location.protocol.startsWith('http'))return;
+  try{const v=await latestVersion();const reg=await navigator.serviceWorker.register('./sw.js?v='+encodeURIComponent(v));
+    if(swReg!==reg){swReg=reg;
+      reg.addEventListener('updatefound',()=>{const w=reg.installing;w?.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)setTimeout(()=>{if(reg.waiting===w)offer(w)},600)})})}
+    if(reg.waiting&&navigator.serviceWorker.controller)offer(reg.waiting);
+    reg.update().catch(()=>{})}catch{}
+}
+if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('controllerchange',()=>{if(updating)location.reload()});
+
+// ---------- Ao voltar para o app ----------
+let shownToday=today();
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;const t=today();
+  if(t!==shownToday){if($('date').value===shownToday)$('date').value=t;shownToday=t;snapshotIfNeeded()}
+  render();checkReminders();checkUpdate()});
+
+// ---------- Início ----------
+$('date').value=today();render();checkReminders();checkUpdate();
+if(loadProblem)toast(loadProblem);
