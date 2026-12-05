@@ -37,7 +37,8 @@ setTimeout(function(){if(window.__appOk)return;var d=document.createElement('div
   <section class="card">
     <div class="datebar"><button id="prev" type="button" aria-label="Dia anterior">‹</button><input type="date" id="date" aria-label="Data"><button id="next" type="button" aria-label="Dia seguinte">›</button><button id="today" type="button">Hoje</button></div>
     <div id="dateLabel" class="datelabel" aria-live="polite"></div>
-    <div id="week" class="week" role="group" aria-label="Semana"></div>
+    <div id="week" class="week" role="group" aria-label="Semana (arraste para os lados para mudar de semana)"></div>
+    <div id="weekCap" class="weekcap" aria-hidden="true"></div>
     <div class="stats" role="group" aria-label="Filtrar por situação"><button type="button" class="stat" data-filter="all"><strong id="total">0</strong>Total</button><button type="button" class="stat" data-filter="pending"><strong id="pending">0</strong>Pendentes</button><button type="button" class="stat" data-filter="done"><strong id="completed">0</strong>Concluídas</button></div>
   </section>
 

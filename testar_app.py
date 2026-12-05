@@ -62,6 +62,15 @@ def main():
         ok('mostra a versão', pg.inner_text('#appVersion').startswith('V'))
         ok('atrasadas aparecem no topo', 'Atrasadas (2)' in pg.inner_text('#list'))
         ok('semana com 7 dias', pg.locator('#week .wday').count() == 7)
+        def arrastar(dx):
+            pg.evaluate('''dx=>{const w=document.getElementById('week'),r=w.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+              const t=(type,cx)=>{const tc=new Touch({identifier:1,target:w,clientX:cx,clientY:y});w.dispatchEvent(new TouchEvent(type,{touches:type==='touchend'?[]:[tc],changedTouches:[tc],bubbles:true}))};
+              t('touchstart',x);t('touchmove',x+dx/2);t('touchmove',x+dx);t('touchend',x+dx)}''', dx); pg.wait_for_timeout(500)
+        arrastar(-160)
+        ok('arrastar semana para a esquerda vai +7 dias', pg.input_value('#date') == D(7))
+        arrastar(160); arrastar(160)
+        ok('arrastar para a direita volta semanas', pg.input_value('#date') == D(-7))
+        pg.click('#today')
         ok('cópia automática do dia criada', D(0) in pg.evaluate("JSON.parse(localStorage.getItem('pendencias-snapshots'))"))
         foto(pg, '1-principal')
 

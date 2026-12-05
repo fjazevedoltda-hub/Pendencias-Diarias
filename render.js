@@ -1,5 +1,5 @@
 // Desenho da tela: semana, lista, atrasadas, busca, ordem manual, categorias, resumo, cópias
-import {$,el,opt,today,addDays,parseDate,localDate,daysBetween,shortDate,longDate,prefs,P} from './util.js';
+import {$,el,opt,today,addDays,parseDate,localDate,daysBetween,shortDate,longDate,prefs,P,buzz} from './util.js';
 import {data,readSnaps,migrate,setData,commit} from './store.js';
 import {ui,hooks,withUndo,openModal} from './ui.js';
 import {openTask,toggleTask,deleteTask} from './taskform.js';
@@ -55,6 +55,30 @@ function itemRow(x,{showDate=false,order=null}={}){
   row.append(lab,text,actions);wrap.append(bg,row);enableSwipe(wrap,row);return wrap;
 }
 
+// ---------- Arrastar a semana para os lados (← próxima semana, → semana anterior) ----------
+let weekDragged=false;
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function shiftWeek(dir){
+  const w=$('week'),W=w.offsetWidth||320;
+  const go=()=>{$('date').value=addDays($('date').value,7*dir);render();buzz()};
+  if(reduceMotion)return go();
+  w.style.transition='transform .16s ease-in, opacity .16s';w.style.transform=`translateX(${-dir*W*0.6}px)`;w.style.opacity='0';
+  setTimeout(()=>{go();w.style.transition='none';w.style.transform=`translateX(${dir*W*0.6}px)`;void w.offsetWidth;
+    w.style.transition='transform .22s ease-out, opacity .22s';w.style.transform='';w.style.opacity=''},160);
+}
+(function weekSwipe(){
+  const w=$('week');let sx=0,sy=0,dx=0,t0=0,mode=null;
+  w.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;dx=0;t0=Date.now();mode='wait';w.style.transition='none'},{passive:true});
+  w.addEventListener('touchmove',e=>{if(!mode)return;const mx=e.touches[0].clientX-sx,my=e.touches[0].clientY-sy;
+    if(mode==='wait'){if(Math.abs(mx)<8&&Math.abs(my)<8)return;mode=Math.abs(mx)>Math.abs(my)?'h':null;if(!mode)return}
+    dx=mx;w.style.transform=`translateX(${dx}px)`;w.style.opacity=String(1-Math.min(Math.abs(dx)/w.offsetWidth,1)*0.5)},{passive:true});
+  const end=()=>{if(mode!=='h'){mode=null;return}mode=null;weekDragged=true;setTimeout(()=>{weekDragged=false},80);
+    const flick=Math.abs(dx)>30&&Date.now()-t0<300;
+    if(Math.abs(dx)>w.offsetWidth*0.22||flick)shiftWeek(dx<0?1:-1);
+    else{w.style.transition='transform .2s, opacity .2s';w.style.transform='';w.style.opacity=''}};
+  w.addEventListener('touchend',end,{passive:true});w.addEventListener('touchcancel',end,{passive:true});
+})();
+
 // ---------- Cabeçalho do dia e semana ----------
 function renderDay(date){
   const diff=daysBetween(today(),date),rel=diff===0?'Hoje':diff===-1?'Ontem':diff===1?'Amanhã':'';
@@ -65,7 +89,11 @@ function renderDay(date){
     const b=el('button','wday'+(s===date?' sel':'')+(s===t?' tod':'')+(pend?' has':'')+(late?' late':''));b.type='button';
     b.setAttribute('aria-label',`${longDate(s)}: ${pend} pendente${pend===1?'':'s'}`);if(s===date)b.setAttribute('aria-current','date');
     b.append(el('span','wd',wd),el('strong',null,String(parseDate(s).getDate())),el('span','cnt',pend?String(pend):'·'));
-    b.addEventListener('click',()=>{$('date').value=s;render()});w.append(b)});
+    b.addEventListener('click',()=>{if(weekDragged)return;$('date').value=s;render()});w.append(b)});
+  // Legenda: mês da semana mostrada e dica de arrastar
+  const fim=addDays(mon,6),m1=parseDate(mon).toLocaleDateString('pt-BR',{month:'short'}),m2=parseDate(fim).toLocaleDateString('pt-BR',{month:'short',year:'numeric'});
+  const off=Math.round(daysBetween(addDays(t,-((parseDate(t).getDay()+6)%7)),mon)/7);
+  $('weekCap').textContent=`‹ ${parseDate(mon).getDate()} ${m1===m2.split(' ')[0]?'':m1+' '}a ${parseDate(fim).getDate()} ${m2}${off===0?' · esta semana':off===1?' · próxima semana':off===-1?' · semana passada':''} ›`;
 }
 
 // ---------- Lista ----------

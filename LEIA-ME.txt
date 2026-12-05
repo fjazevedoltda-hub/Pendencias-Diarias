@@ -1,4 +1,10 @@
-PENDENCIAS DIARIAS V14.1
+PENDENCIAS DIARIAS V14.3
+
+V14.3: arraste a faixa da semana para a esquerda (proxima semana) ou para a direita (semana anterior). O dia da semana selecionado e mantido. Abaixo da faixa aparece o periodo (ex.: "‹ 30 nov. a 6 dez. 2026 · esta semana ›"). O botao Hoje volta para hoje.
+
+
+V14.2: no iPhone, com o teclado aberto a janela de nova/editar pendencia se ajusta a area visivel e o campo que esta sendo digitado fica sempre a vista.
+
 
 V14.1 (correcao de publicacao):
 - Todos os arquivos ficam na mesma pasta (sem a pasta js/). Assim da para enviar ao GitHub ate pelo iPhone, que nao envia pastas.
