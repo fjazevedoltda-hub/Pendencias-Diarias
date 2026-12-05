@@ -1,5 +1,6 @@
 "use strict";
-// Pendências Diárias V9
+// Pendências Diárias V12
+const APP_VERSION='V12';
 const KEY='pendencias-pwa-v1',THEME='pendencias-theme',LAST_BACKUP='pendencias-last-backup',DONE_COLLAPSED='pendencias-done-collapsed';
 const $=id=>document.getElementById(id);
 const localDate=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,today=()=>localDate(new Date());
@@ -42,7 +43,7 @@ function openModal({title,message,fields=[],ok='Salvar',danger=false,validate}){
   const inputs={};
   for(const f of fields){const id='mf_'+f.id;const lab=el('label',null,f.label);lab.htmlFor=id;let input;
     if(f.type==='select'){input=document.createElement('select');input.append(...f.options.map(o=>opt(o,o)));}
-    else{input=document.createElement('input');input.autocomplete='off';if(f.maxlength)input.maxLength=f.maxlength}
+    else{input=document.createElement('input');input.autocomplete='off';if(f.type)input.type=f.type;if(f.maxlength)input.maxLength=f.maxlength}
     input.id=id;input.value=f.value??'';inputs[f.id]=input;body.append(lab,input)}
   const okBtn=$('modalOk');okBtn.textContent=ok;okBtn.classList.toggle('dangerbtn',danger);
   $('modal').classList.remove('hidden');document.body.classList.add('modal-open');pushBack('modal');
@@ -59,10 +60,14 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modalResolve)closeM
 // ---------- Ações sobre pendências ----------
 async function editItem(x){
   const cats=data.categories.includes(x.category)?data.categories:[x.category,...data.categories];
-  const v=await openModal({title:'Editar pendência',fields:[{id:'title',label:'Descrição da atividade',value:x.title,maxlength:250},{id:'category',label:'Categoria',type:'select',options:cats,value:x.category}],
-    validate:v=>v.title.trim()?null:'A atividade não pode ficar vazia.'});
+  const v=await openModal({title:'Editar pendência',fields:[{id:'title',label:'Descrição da atividade',value:x.title,maxlength:250},{id:'date',label:'Data',type:'date',value:x.date},{id:'category',label:'Categoria',type:'select',options:cats,value:x.category}],
+    validate:v=>!v.title.trim()?'A atividade não pode ficar vazia.':!/^\d{4}-\d{2}-\d{2}$/.test(v.date)?'Informe uma data válida.':null});
   if(!v)return;const item=data.items.find(i=>i.id===x.id);if(!item)return;
-  item.title=v.title.trim().slice(0,250);item.category=v.category;save();render();toast('Pendência atualizada.')}
+  const moved=v.date!==item.date;
+  item.title=v.title.trim().slice(0,250);item.category=v.category;item.date=v.date;save();render();
+  if(moved){const d=parseDate(v.date).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'});
+    toast(`Pendência movida para ${d}.`,{label:'Ver dia',run:()=>{$('date').value=v.date;render()}})}
+  else toast('Pendência atualizada.')}
 function deleteItem(x){withUndo('Pendência excluída.',()=>{data.items=data.items.filter(i=>i.id!==x.id)})}
 function toggleDone(x,done){const item=data.items.find(i=>i.id===x.id);if(!item)return;item.done=done;save();render()}
 
@@ -212,6 +217,7 @@ $('bannerLater').addEventListener('click',()=>$('backupBanner').classList.add('h
 $('fab').addEventListener('click',()=>{const t=$('title');t.focus({preventScroll:true});$('addSection').scrollIntoView({block:'end',behavior:'smooth'})});
 if('IntersectionObserver'in window)new IntersectionObserver(([en])=>document.body.classList.toggle('form-visible',en.isIntersecting),{threshold:.6}).observe($('addSection'));
 
+$('appVersion').textContent=APP_VERSION;$('appVersionFooter').textContent=APP_VERSION;
 $('date').value=today();render();backupHint();
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>toast('Não foi possível ativar o cache offline.'));
 

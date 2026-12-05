@@ -1,4 +1,11 @@
-PENDENCIAS DIARIAS V11 (Android)
+PENDENCIAS DIARIAS V12
+
+Novidade da V12:
+- Ao editar uma pendencia, agora e possivel alterar a DATA (alem da descricao e da categoria). Se a data mudar, a pendencia some do dia atual e o aviso oferece "Ver dia" para ir ate a nova data.
+- Numero da versao (V12) aparece ao lado do titulo e no rodape da aba Categorias e Backup.
+- Cache offline renomeado (v12) para o aparelho baixar os arquivos novos.
+
+--- Historico V11 (Android) ---
 
 Novidades da V11:
 - Funciona em Android (Chrome): instale por menu > "Instalar app" ou "Adicionar a tela inicial".
