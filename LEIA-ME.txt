@@ -1,4 +1,9 @@
-PENDENCIAS DIARIAS V14.3
+PENDENCIAS DIARIAS V14.4
+
+V14.4: botao "Calendario" corrigido no iPhone (antes ficava carregando). Agora ele mostra duas opcoes:
+- Agenda do iPhone: abre o menu Compartilhar com o arquivo do evento (com alarme). Toque em "Calendario" se aparecer; se nao, "Salvar em Arquivos" e depois toque no arquivo no app Arquivos.
+- Google Agenda: abre o evento pronto no Google Agenda (app ou site), com data, horario, observacoes e repeticao.
+
 
 V14.3: arraste a faixa da semana para a esquerda (proxima semana) ou para a direita (semana anterior). O dia da semana selecionado e mantido. Abaixo da faixa aparece o periodo (ex.: "‹ 30 nov. a 6 dez. 2026 · esta semana ›"). O botao Hoje volta para hoje.
 

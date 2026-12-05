@@ -24,7 +24,7 @@ export async function openTask(x){
   if(!isNew)extras.push(
     {label:'⏭ Amanhã',run:(i,submit)=>{i.date.value=addDays(today(),1);submit()}},
     {label:'⏩ Próx. semana',run:(i,submit)=>{i.date.value=nextMonday(today());submit()}});
-  extras.push({label:'📅 Calendário',run:i=>addToCalendar({title:i.title.value.trim(),date:i.date.value,remind:i.remind.value,notes:i.notes.value,repeat:i.repeat.value})});
+  extras.push({label:'📅 Calendário',run:i=>calendarPanel(i)});
 
   const v=await openModal({title:isNew?'Nova pendência':'Editar pendência',ok:isNew?'Adicionar':'Salvar',fields,more,
     moreOpen:!!(x&&(x.notes||x.repeat||x.remind)),extras,onDelete:!isNew,autofocus:isNew||!IS_TOUCH,
@@ -63,12 +63,37 @@ export function buildICS(t){
     t.notes?.trim()?'DESCRIPTION:'+esc(t.notes.trim()):null,RRULE[t.repeat]?'RRULE:'+RRULE[t.repeat]:null,
     'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc(t.title),'TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].filter(Boolean).join('\r\n');
 }
-function addToCalendar(t){
+// Mostra, dentro da janela, as duas formas de criar o lembrete na agenda.
+function calendarPanel(i){
+  const ex=$('modalExtras');let p=$('calPanel');if(p){p.remove();return}
+  const t={title:i.title.value.trim(),date:i.date.value,remind:i.remind.value,notes:i.notes.value,repeat:i.repeat.value};
   if(!t.title)return setModalError('Descreva a atividade antes de criar o lembrete.');
   if(!DATE_RE.test(t.date))return setModalError('Informe uma data válida.');
-  const ics=buildICS(t);
-  // iPhone: o Safari abre a tela "Adicionar ao Calendário" ao abrir um arquivo .ics
-  if(IS_IOS&&window.open('data:text/calendar;charset=utf-8,'+encodeURIComponent(ics),'_blank'))return;
+  setModalError('');
+  p=document.createElement('div');p.id='calPanel';p.className='calpanel';
+  const hora=t.remind||'09:00';
+  p.innerHTML=`<p>Criar evento com alarme em <b>${shortDate(t.date)} às ${hora}</b>${t.remind?'':' (sem lembrete definido; altere em Mais opções)'}:</p>`;
+  const b1=document.createElement('button');b1.type='button';b1.textContent='📱 Agenda do iPhone';
+  b1.addEventListener('click',()=>shareICS(t));
+  const b2=document.createElement('button');b2.type='button';b2.textContent='🗓 Google Agenda';
+  b2.addEventListener('click',()=>window.open(googleCalendarUrl(t),'_blank'));
+  const tip=document.createElement('p');tip.className='fieldhint';
+  tip.textContent=IS_IOS?'Agenda do iPhone: no menu que abrir, toque em “Calendário” se aparecer; se não, escolha “Salvar em Arquivos” e depois toque no arquivo no app Arquivos para adicionar.':'Agenda do aparelho: abra o arquivo baixado para adicionar o evento.';
+  p.append(b1,b2,tip);ex.append(p);
+}
+async function shareICS(t){
+  const ics=buildICS(t),name='lembrete-'+t.date+'.ics';
+  try{const file=new File([ics],name,{type:'text/calendar'});
+    if(navigator.share&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:t.title});return}}
+  catch(e){if(e?.name==='AbortError')return}
   const url=URL.createObjectURL(new Blob([ics],{type:'text/calendar'})),a=document.createElement('a');
-  a.href=url;a.download='lembrete-'+t.date+'.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
+  a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
+}
+const GRULE={daily:'FREQ=DAILY',weekdays:'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR',weekly:'FREQ=WEEKLY',monthly:'FREQ=MONTHLY'};
+export function googleCalendarUrl(t){
+  const [h,m]=(t.remind||'09:00').split(':').map(Number),st=parseDate(t.date);st.setHours(h,m);const en=new Date(st.getTime()+30*60000);
+  const fmt=d=>localDate(d).replace(/-/g,'')+'T'+pad(d.getHours())+pad(d.getMinutes())+'00';
+  const q=new URLSearchParams({action:'TEMPLATE',text:t.title,dates:fmt(st)+'/'+fmt(en),ctz:Intl.DateTimeFormat().resolvedOptions().timeZone||'America/Sao_Paulo'});
+  if(t.notes?.trim())q.set('details',t.notes.trim());if(GRULE[t.repeat])q.set('recur','RRULE:'+GRULE[t.repeat]);
+  return 'https://calendar.google.com/calendar/render?'+q.toString();
 }

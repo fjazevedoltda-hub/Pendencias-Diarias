@@ -123,6 +123,12 @@ def main():
         ics = pg.evaluate("import('./taskform.js').then(m=>m.buildICS({title:'Teste, ok',date:'%s',remind:'14:30',repeat:'weekdays',notes:'a;b'}))" % D(0))
         ok('arquivo de calendário com alarme e repetição', 'BEGIN:VALARM' in ics and 'BYDAY=MO,TU,WE,TH,FR' in ics and 'SUMMARY:Teste\\, ok' in ics and 'T143000' in ics)
 
+        gurl = pg.evaluate("import('./taskform.js').then(m=>m.googleCalendarUrl({title:'Dentista',date:'%s',remind:'14:30',repeat:'weekly',notes:''}))" % D(0))
+        ok('link do Google Agenda com data, hora e repetição', 'calendar.google.com' in gurl and 'T143000' in gurl and 'FREQ%3DWEEKLY' in gurl)
+        pg.click('text=Enviar relatório mensal'); pg.click('#modalExtras >> text=Calendário')
+        ok('botão Calendário mostra as duas opções', pg.locator('#calPanel button').count() == 2)
+        pg.click('#modalCancel')
+
         # Aba Categorias e Backup
         pg.click('#tabSettings'); pg.wait_for_timeout(150)
         ok('resumo mostra concluídas da semana', int(pg.inner_text('#kpiDone')) >= 1)
