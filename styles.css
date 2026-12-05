@@ -118,11 +118,12 @@ body.toast-open{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
 body.modal-open .fab,body.on-settings .fab{opacity:0;pointer-events:none}
 
 /* Janela (modal) */
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top) + 12px) 12px 12px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.modal{position:fixed;inset:0;overscroll-behavior:contain;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top) + 12px) 12px 12px;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .modal .card{width:100%;max-width:520px;margin:0 0 40px;box-shadow:0 8px 30px rgba(0,0,0,.3);overflow:visible}
 .modal input,.modal select,.modal textarea{width:100%;font-size:16px}
 .modal textarea{min-height:72px;resize:vertical;line-height:1.35}
 .modal input[type=date],.modal input[type=time]{-webkit-appearance:none;appearance:none;min-height:42px;text-align:left;display:block}
+.modal .card>h2{position:sticky;top:-11px;background:var(--card);margin:-11px -12px 4px;padding:11px 12px 6px;z-index:1;border-radius:14px 14px 0 0}
 .modal .modalmsg{font-size:14px;margin:4px 0}
 .modal .checkfield{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--fg);font-weight:400;margin:12px 0 2px;cursor:pointer}
 .modal .checkfield input{width:22px;height:22px;min-height:22px;margin:0;accent-color:#1769aa}

@@ -1,4 +1,7 @@
-PENDENCIAS DIARIAS V14.1
+PENDENCIAS DIARIAS V14.2
+
+V14.2: no iPhone, com o teclado aberto a janela de nova/editar pendencia se ajusta a area visivel e o campo que esta sendo digitado fica sempre a vista.
+
 
 V14.1 (correcao de publicacao):
 - Todos os arquivos ficam na mesma pasta (sem a pasta js/). Assim da para enviar ao GitHub ate pelo iPhone, que nao envia pastas.

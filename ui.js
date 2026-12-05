@@ -43,6 +43,15 @@ function buildField(f,inputs){
   return f.hint?[lab,input,el('p','fieldhint',f.hint)]:[lab,input];
 }
 
+// iPhone: com o teclado aberto, a janela ocupa só a área visível e o campo em edição fica à vista.
+const vv=window.visualViewport;
+function fitModal(){if(!vv||!resolver)return;const m=$('modal');m.style.top=vv.offsetTop+'px';m.style.height=vv.height+'px';m.style.bottom='auto'}
+function unfitModal(){const m=$('modal');m.style.top=m.style.height=m.style.bottom=''}
+vv?.addEventListener('resize',fitModal);vv?.addEventListener('scroll',fitModal);
+$('modal').addEventListener('focusin',e=>{const t=e.target;if(!t.matches('input:not([type=checkbox]),textarea,select'))return;
+  setTimeout(()=>{fitModal();const m=$('modal'),r=t.getBoundingClientRect(),mr=m.getBoundingClientRect();
+    if(r.top<mr.top+8||r.bottom>mr.bottom-8)m.scrollTop+=r.top-mr.top-56},350)});
+
 // validate pode devolver texto (bloqueia) ou {soft:true,msg} (avisa; tocar de novo confirma).
 export function openModal({title,message,fields=[],more=null,moreOpen=false,extras=[],ok='Salvar',danger=false,validate,onDelete=false,autofocus=true}){
   hooks.beforeModal?.();
@@ -56,7 +65,7 @@ export function openModal({title,message,fields=[],more=null,moreOpen=false,extr
   ex.classList.toggle('hidden',!extras.length);
   const okBtn=$('modalOk');okBtn.textContent=ok;okBtn.classList.toggle('dangerbtn',danger);
   $('modalDelete').classList.toggle('hidden',!onDelete);form.querySelector('.modalactions').classList.toggle('has-del',!!onDelete);
-  $('modal').classList.remove('hidden');$('modal').scrollTop=0;document.body.classList.add('modal-open');pushBack('modal');
+  $('modal').classList.remove('hidden');$('modal').scrollTop=0;fitModal();document.body.classList.add('modal-open');pushBack('modal');
   const first=autofocus&&fields[0]&&(!fields[0].type||fields[0].type==='text')?inputs[fields[0].id]:null;
   if(first){first.focus();try{first.setSelectionRange(first.value.length,first.value.length)}catch{}}else if(!IS_TOUCH)okBtn.focus();
   return new Promise(res=>{resolver=res;form.onsubmit=e=>{e.preventDefault();
@@ -68,7 +77,7 @@ export function openModal({title,message,fields=[],more=null,moreOpen=false,extr
 }
 export function closeModal(vals=null,fromBack=false){
   if(!resolver)return;if(!fromBack)popBack('modal');document.activeElement?.blur();
-  $('modal').classList.add('hidden');document.body.classList.remove('modal-open');const r=resolver;resolver=null;r(vals);
+  $('modal').classList.add('hidden');document.body.classList.remove('modal-open');unfitModal();const r=resolver;resolver=null;r(vals);
 }
 backHandlers.modal=()=>closeModal(null,true);
 $('modalCancel').addEventListener('click',()=>closeModal());
