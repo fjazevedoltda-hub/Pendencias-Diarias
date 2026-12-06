@@ -1,89 +1,316 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1769aa">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Pendências">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Painel Agenda">
+<meta name="theme-color" content="#17233f">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>Painel Agenda</title>
+<script>try{var t=localStorage.getItem("pa_tema");if(t==="claro"||t==="escuro")document.documentElement.setAttribute("data-tema",t)}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="styles.css">
-<title>Pendências Diárias</title>
-<script>
-// Diagnóstico: se o app não iniciar em 4 s, mostra o motivo na tela.
-window.__erros=[];
-addEventListener('error',function(e){var t=e.target;window.__erros.push(t&&t.src?'Não foi possível carregar '+t.src.split('/').pop()+' ou um dos arquivos que ele usa':(e.message||'erro')+(e.filename?' ('+e.filename.split('/').pop()+':'+e.lineno+')':''))},true);
-addEventListener('unhandledrejection',function(e){window.__erros.push(String(e.reason))});
-setTimeout(function(){if(window.__appOk)return;var d=document.createElement('div');d.className='bootfail';
-  d.innerHTML='<b>O app não carregou completamente.</b> Confira se todos os arquivos do pacote estão no GitHub (main.js, util.js, store.js, ui.js, tasks.js, taskform.js, cats.js, render.js, styles.css, version.js, sw.js) e recarregue a página.';
-  var p=document.createElement('p');p.textContent='Detalhe: '+(window.__erros.join(' | ')||'nenhum erro registrado');d.appendChild(p);document.body.insertBefore(d,document.body.firstChild)},4000);
-</script>
-<script src="version.js"></script>
-<script type="module" src="main.js"></script>
+<style>
+:root{--marca:#17233f;--marca2:#24345c;--acc:#1b6fd6;--fundo:#f2f3f7;--sup:#fff;--sup2:#f7f8fa;--linha:rgba(60,60,67,.14);--txt:#111418;--sub:#5d6673;--muted:#8a93a0;--ok:#1a7f4b;--perigo:#d22f27;--aviso:#f6c344;--sombra:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08)}
+:root[data-tema=escuro]{--fundo:#000;--sup:#1c1c1e;--sup2:#2c2c2e;--linha:rgba(235,235,245,.14);--txt:#f2f2f7;--sub:#aeb4bf;--muted:#7d8590;--acc:#4c9bff;--sombra:none;color-scheme:dark}
+:root[data-tema=claro]{color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-tema=claro]){--fundo:#000;--sup:#1c1c1e;--sup2:#2c2c2e;--linha:rgba(235,235,245,.14);--txt:#f2f2f7;--sub:#aeb4bf;--muted:#7d8590;--acc:#4c9bff;--sombra:none;color-scheme:dark}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--fundo);color:var(--txt);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden;overscroll-behavior-y:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+svg{display:block}
+/* ---- topo */
+.topo{position:sticky;top:0;z-index:20;background:var(--marca);color:#fff;padding:calc(env(safe-area-inset-top) + 8px) 0 0;box-shadow:0 1px 0 rgba(0,0,0,.08)}
+.topo .l1{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 16px}
+.mes{font-size:22px;font-weight:700;letter-spacing:-.3px}
+.acoes{display:flex;gap:8px;align-items:center}
+.chip{border:0;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600;background:rgba(255,255,255,.14);color:#fff;white-space:nowrap}
+.chip.amarelo{background:var(--aviso);color:#3d2a00}
+.quem{display:flex;gap:8px;font-size:12px;color:rgba(255,255,255,.72);padding:2px 16px 8px}.quem span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.quem .ver{flex:0 0 auto;margin-left:auto;padding:0 7px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font-weight:600}
+/* ---- faixa de dias com rolagem lateral */
+.faixa{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 16px 10px;scroll-padding:0 16px}
+.faixa::-webkit-scrollbar{display:none}
+.dia{flex:0 0 48px;scroll-snap-align:center;border:0;background:transparent;color:rgba(255,255,255,.78);border-radius:14px;padding:6px 0 7px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.dia .sem{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.3px}
+.dia .num{font-size:19px;font-weight:600;color:#fff;width:34px;height:34px;line-height:34px;border-radius:50%;text-align:center}
+.dia.fds .num{color:rgba(255,255,255,.55)}
+.dia.hoje .num{color:var(--aviso)}
+.dia.on{background:#fff;color:var(--marca)}.dia.on .num{color:var(--marca)}
+.dia.on.hoje .num{background:var(--aviso);color:#3d2a00}
+.dia .pts{display:flex;gap:2px;height:5px}.dia .pts i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.75)}
+.dia.on .pts i{background:var(--marca)}
+.dia .m1{position:absolute;margin-top:-14px;font-size:9px}
+/* ---- busca */
+.busca{display:flex;gap:8px;padding:10px 16px 4px}
+.campoBusca{flex:1;min-width:0;display:flex;align-items:center;gap:6px;background:var(--sup);border-radius:12px;padding:0 10px;height:38px;box-shadow:var(--sombra)}
+.campoBusca input{border:0;outline:0;background:transparent;flex:1;min-width:0;font-size:16px;height:100%}
+.campoBusca svg{flex:0 0 auto;color:var(--muted)}
+.selEtapa{flex:0 0 auto;max-width:38%;height:38px;border:0;border-radius:12px;background:var(--sup);padding:0 10px;font-size:15px;box-shadow:var(--sombra);-webkit-appearance:none;appearance:none;color:var(--txt)}
+/* ---- lista */
+main{padding:4px 16px calc(env(safe-area-inset-bottom) + 86px)}
+.titDia{display:flex;justify-content:space-between;align-items:baseline;margin:10px 2px 6px}
+.titDia b{font-size:17px;font-weight:700}
+.titDia span{font-size:13px;color:var(--muted)}
+.grp{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:.4px;margin:12px 4px 6px}
+.grp i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.grp small{font-weight:600;color:var(--muted)}
+.card{position:relative;display:flex;align-items:center;gap:10px;background:var(--cf);border-radius:14px;padding:9px 12px 9px 15px;margin-bottom:7px;min-height:56px;box-shadow:var(--sombra);overflow:hidden}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--cb)}
+:root[data-tema=escuro] .card{background:color-mix(in srgb,var(--cf) 16%,#1c1c1e)}
+@media (prefers-color-scheme:dark){:root:not([data-tema=claro]) .card{background:color-mix(in srgb,var(--cf) 16%,#1c1c1e)}}
+.seg{display:flex;background:var(--sup2);border-radius:10px;padding:2px;margin:12px 14px}
+.seg button{flex:1;border:0;background:none;border-radius:8px;padding:8px 0;font-size:14px;font-weight:600;color:var(--sub)}
+.seg button.on{background:var(--sup);color:var(--txt);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.lin .val{flex:1;text-align:right;color:var(--sub);font-size:15px}
+.lin button.acao{flex:1;border:0;background:none;text-align:left;color:var(--acc);font-size:16px;height:46px;padding:0}
+.card .txt{flex:1;min-width:0}
+.card .t{font-weight:600;font-size:15px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .m{font-size:13px;color:var(--sub);line-height:1.3;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .seta{color:var(--muted);flex:0 0 auto;opacity:.7}
+.card:active{transform:scale(.985);filter:brightness(.97)}
+.marca{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;margin-left:6px;vertical-align:1px}
+.marca.mod{background:#dbe9ff;color:#1b5ea8}.marca.nv{background:#d7f2e3;color:#156b41}.marca.ex{background:#fde2e1;color:#b42318}.marca.fer{background:rgba(0,0,0,.06);color:var(--sub)}
+.card.excl{opacity:.55}.card.excl .t{text-decoration:line-through}
+#lista{transition:transform .2s ease,opacity .2s ease;touch-action:pan-y;min-height:50vh}
+.vazio{text-align:center;color:var(--muted);padding:48px 20px}
+.vazio svg{margin:0 auto 10px;color:var(--muted);opacity:.6}
+.vazio b{display:block;color:var(--sub);font-size:16px;margin-bottom:4px}
+/* ---- barra inferior */
+.abas{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:space-around;padding:6px 8px calc(env(safe-area-inset-bottom) + 4px);background:color-mix(in srgb,var(--sup) 86%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--linha)}
+.aba{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:500;color:var(--sub);padding:4px 0;position:relative}
+.aba svg{color:var(--sub)}
+.aba.pri,.aba.pri svg{color:var(--acc)}
+.aba .bdg{position:absolute;top:0;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--perigo);color:#fff;font-size:11px;font-weight:700;line-height:18px}
+/* ---- telas (cartão, enviar) */
+.tela{position:fixed;inset:0;background:var(--fundo);z-index:40;overflow:auto;-webkit-overflow-scrolling:touch;animation:entra .22s ease}
+@keyframes entra{from{transform:translateX(30%);opacity:.4}to{transform:none;opacity:1}}
+.nav{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:90px 1fr 90px;align-items:center;padding:calc(env(safe-area-inset-top) + 8px) 8px 10px;background:color-mix(in srgb,var(--fundo) 88%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-bottom:.5px solid var(--linha)}
+.nav b{text-align:center;font-size:17px}
+.nav button{border:0;background:none;color:var(--acc);font-size:17px;padding:4px 6px;text-align:left;display:flex;align-items:center;gap:2px}
+.nav button.dir{justify-content:flex-end;font-weight:600}
+.corpo{padding:14px 16px calc(env(safe-area-inset-bottom) + 30px)}
+.sec{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;margin:18px 14px 6px}
+.grupo{background:var(--sup);border-radius:12px;overflow:hidden}
+.lin{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 14px;border-bottom:.5px solid var(--linha)}
+.lin:last-child{border-bottom:0}
+.lin label{flex:0 0 96px;font-size:15px;color:var(--txt)}
+.lin input,.lin select{flex:1;min-width:0;border:0;background:transparent;font-size:16px;text-align:right;height:46px;outline:0;-webkit-appearance:none;appearance:none;color:var(--acc)}
+.lin input[type=date]{display:flex;justify-content:flex-end}
+.lin :disabled{color:var(--sub);opacity:1;-webkit-text-fill-color:var(--sub)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px}
+.chips span{padding:7px 12px;border-radius:999px;background:var(--sup2);font-size:14px}
+.chips span.on{background:var(--acc);color:#fff;font-weight:600}
+.ro .chips span{pointer-events:none}
+.faixaCor{height:6px;border-radius:3px;margin:0 2px 2px}
+.nota{font-size:13px;color:var(--muted);margin:8px 14px 0}
+.btn{width:100%;border:0;border-radius:12px;min-height:48px;font-size:17px;font-weight:600;background:var(--sup);color:var(--acc)}
+.btn.pri{background:var(--acc);color:#fff}
+.btn.dan{color:var(--perigo)}
+.botoes{display:grid;gap:10px;margin-top:22px}
+.chg{display:flex;gap:10px;align-items:flex-start;padding:11px 14px;border-bottom:.5px solid var(--linha)}
+.chg:last-child{border-bottom:0}
+.chg .tp{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;flex:0 0 auto;margin-top:2px}
+.chg small{display:block;color:var(--sub);font-size:13px;margin-top:2px}
+/* ---- início, mensagens, diálogo */
+.inicio{max-width:420px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 13vh) 24px 30px;text-align:center}
+.logo{width:84px;height:84px;border-radius:22px;background:linear-gradient(160deg,var(--marca2),var(--marca));color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:34px;font-weight:800;box-shadow:0 10px 30px rgba(23,35,63,.3)}
+.inicio h2{font-size:26px;margin:16px 0 6px;letter-spacing:-.4px}.inicio p{color:var(--sub);font-size:15px}
+.passos{text-align:left;background:var(--sup);border-radius:14px;padding:12px 16px;margin:18px 0;font-size:14px;color:var(--sub)}
+.passos li{margin:4px 0}
+.msg{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 80px);background:rgba(28,28,30,.94);color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;z-index:60;opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none}
+.msg.on{opacity:1;transform:none}
+.err{color:var(--perigo);font-size:14px;min-height:20px;margin-top:8px}
+dialog{border:0;border-radius:16px;padding:20px;width:min(90vw,360px);background:var(--sup);color:var(--txt)}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+#codigo{width:100%;height:50px;font-size:22px;letter-spacing:4px;text-transform:uppercase;border:1px solid var(--linha);border-radius:12px;padding:0 12px;background:var(--sup2);text-align:center}
+.linha{display:flex;gap:8px}.linha>.btn{flex:1}
+#novaVersao{display:none;position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 8px);z-index:70;background:var(--sup);border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+</style>
 </head>
 <body>
-<main>
-<header><h1>✅ Pendências <span id="appVersion" class="ver"></span></h1><button id="theme" type="button">🌓 Auto</button></header>
+<div id="app"></div>
+<input id="arq" type="file" hidden>
+<div class="msg" id="msg"></div>
+<div id="novaVersao"><b>Nova versão do app disponível</b> <span id="novaVersaoTxt"></span><div class="linha" style="margin-top:10px"><button class="btn" type="button" onclick="$('novaVersao').style.display='none'">Depois</button><button class="btn pri" type="button" onclick="atualizarApp()">Atualizar</button></div></div>
+<dialog id="dlgCodigo"><h3 style="margin:0 0 6px">Código de acesso</h3><p style="margin:0 0 14px;color:var(--sub);font-size:14px" id="dlgCodigoTxt">Digite o código pessoal que o administrador do Painel passou para você.</p><input id="codigo" autocomplete="off" autocapitalize="characters" spellcheck="false"><label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;color:var(--sub)"><input type="checkbox" id="lembrar"> Lembrar neste iPhone</label><div class="err" id="codigoErr"></div><div class="linha" style="margin-top:6px"><button class="btn" id="codCancelar" type="button">Cancelar</button><button class="btn pri" id="codOk" type="button">Abrir</button></div></dialog>
+<script>
 
-<div id="updateBanner" class="banner update hidden" role="status"><span>🔄 <b>Nova versão disponível.</b></span><button id="updateNow" class="primary" type="button">Atualizar</button></div>
+'use strict';
+/* Painel Agenda (PWA) — abre a cópia cifrada da Agenda gerada pelo Painel da Área Técnica, permite alterar (só
+   Administradores) e gera o arquivo de alterações para revisão no Painel. Nada sai do iPhone sem você salvar. */
+const APP_VER='1.1.2';
+const K={env:'pa_env',cod:'pa_cod',pend:'pa_pend',dia:'pa_dia'};
+let S={env:null,dados:null,codigo:'',pend:{},dia:hoje(),busca:'',fPessoa:'',fEtapa:''};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function hoje(){let d=new Date();return iso(d)}
+function iso(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function br(s){if(!s)return'';let [y,m,d]=s.slice(0,10).split('-');return `${d}/${m}/${y}`}
+function quando(s){if(!s)return'—';let d=new Date(s);return isNaN(d)?s:d.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}
+function msg(t,ms=3500){let m=$('msg');m.textContent=t;m.classList.add('on');clearTimeout(msg.t);msg.t=setTimeout(()=>m.classList.remove('on'),ms)}
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
-<div id="agenda" class="page">
-  <div id="backupBanner" class="banner hidden" role="status"><span>💾 <b id="backupMsg"></b> Seus dados ficam só neste aparelho.</span><button id="bannerLater" type="button">Depois</button><button id="bannerBackup" class="primary" type="button">Fazer backup</button></div>
+/* ---------- cifra: AES-256-GCM com chave PBKDF2-SHA256 (igual ao Painel) ---------- */
+const b64=u=>{let s='';u=new Uint8Array(u);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function chave(codigo,salt,it){let k=await crypto.subtle.importKey('raw',new TextEncoder().encode(codigo.trim().toUpperCase()),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:it},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function abrir(env,codigo){let k=await chave(codigo,ub64(env.salt),env.iteracoes||310000);let p=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(env.iv)},k,ub64(env.dados));return JSON.parse(new TextDecoder().decode(p))}
+async function fechar(obj,codigo,meta={}){let salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));let k=await chave(codigo,salt,310000);let d=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(obj)));return {formato:'painel-agenda-cifrado',versao:1,...meta,kdf:'PBKDF2-SHA256',iteracoes:310000,salt:b64(salt),iv:b64(iv),dados:b64(d)}}
 
-  <section class="card">
-    <div class="datebar"><button id="prev" type="button" aria-label="Dia anterior">‹</button><input type="date" id="date" aria-label="Data"><button id="next" type="button" aria-label="Dia seguinte">›</button><button id="today" type="button">Hoje</button></div>
-    <div id="dateLabel" class="datelabel" aria-live="polite"></div>
-    <div id="week" class="week" role="group" aria-label="Semana (arraste para os lados para mudar de semana)"></div>
-    <div id="weekCap" class="weekcap" aria-hidden="true"></div>
-    <div class="stats" role="group" aria-label="Filtrar por situação"><button type="button" class="stat" data-filter="all"><strong id="total">0</strong>Total</button><button type="button" class="stat" data-filter="pending"><strong id="pending">0</strong>Pendentes</button><button type="button" class="stat" data-filter="done"><strong id="completed">0</strong>Concluídas</button></div>
-  </section>
+/* ---------- abrir a cópia ---------- */
+function pedirCodigo(texto){return new Promise(res=>{$('dlgCodigoTxt').textContent=texto||'Digite o código pessoal que o administrador do Painel passou para você.';$('codigo').value='';$('codigoErr').textContent='';$('lembrar').checked=!!ls.get(K.cod);let d=$('dlgCodigo');d.showModal();setTimeout(()=>$('codigo').focus(),100);$('codOk').onclick=()=>{let v=$('codigo').value.trim();if(v.length<6){$('codigoErr').textContent='Digite o código completo.';return}d.close();res(v)};$('codCancelar').onclick=()=>{d.close();res(null)}})}
+async function desbloquear(env,motivo){let salvo=ls.get(K.cod);if(salvo){try{return {dados:await abrir(env,salvo),codigo:salvo}}catch(e){ls.del(K.cod)}}for(let i=0;i<5;i++){let c=await pedirCodigo(i?'Código não confere. Confira e digite de novo.':motivo);if(!c)return null;try{let dados=await abrir(env,c);if($('lembrar').checked)ls.set(K.cod,c.toUpperCase());else ls.del(K.cod);return {dados,codigo:c.toUpperCase()}}catch(e){}}return null}
+$('arq').onchange=async ev=>{let f=ev.target.files[0];ev.target.value='';if(!f)return;let env;try{env=JSON.parse(await f.text())}catch(e){msg('Arquivo inválido. Escolha o arquivo agenda.painel da sua pasta.');return}if(env.formato!=='painel-agenda-cifrado'||!env.dados){msg('Este não é o arquivo agenda.painel gerado pelo Painel.');return}if(Object.keys(S.pend).length&&S.env&&env.gerado_em!==S.env.gerado_em&&!confirm('Você tem alterações que ainda não foram enviadas. Elas continuam guardadas e serão comparadas com a cópia nova. Continuar?'))return;let r=await desbloquear(env,`Cópia de ${quando(env.gerado_em)} para ${env.para||''}. Digite o seu código.`);if(!r)return;if(r.dados.formato!=='painel-agenda-celular'){msg('Arquivo não reconhecido.');return}S.env=env;S.dados=r.dados;S.codigo=r.codigo;if(!ls.set(K.env,JSON.stringify(env)))msg('Sem espaço no iPhone para guardar a cópia; ela vale só até fechar o app.');await carregarPend();msg(`Agenda carregada: ${S.dados.cartoes.length} cartões.`);render()};
+async function carregarPend(){S.pend={};let raw=ls.get(K.pend);if(!raw)return;try{let env=JSON.parse(raw);let p=await abrir(env,S.codigo);if(p.usuario===S.dados.usuario?.id)S.pend=p.itens||{}}catch(e){}}
+async function salvarPend(){let env=await fechar({usuario:S.dados.usuario?.id,itens:S.pend},S.codigo);ls.set(K.pend,JSON.stringify(env))}
 
-  <section class="card">
-    <div class="sectionhead"><h2>Atividades</h2><button id="sortBtn" type="button" class="linkbtn">⇅ Ordenar</button></div>
-    <div class="filters"><input id="search" type="search" placeholder="🔍 Buscar" aria-label="Buscar pendências em todos os dias" autocomplete="off" enterkeyhint="search"><select id="catFilter" aria-label="Filtrar categoria"></select></div>
-    <p id="swipeHint" class="swipehint">Toque para editar · deslize → editar, ← excluir</p>
-    <div id="list"></div>
-  </section>
-  <div class="copybar"><button id="copy" type="button" class="hidden"></button></div>
-</div>
+/* ---------- dados ---------- */
+const L=()=>S.dados.listas;
+const nome=(lista,id)=>(L()[lista].find(x=>x.id===id)||{}).nome||'—';
+const orc=n=>{let o=L().orcamentos.find(x=>x.numero===n);return o&&o.nome?`${n} · ${o.nome}`:n};
+const edita=()=>S.dados?.modo==='edicao';
+const CAMPOS=['numero_orcamento','nome_atividade_id','etapa_id','data_atividade','status_id','disciplinas','pessoas'];
+const base=c=>Object.fromEntries(CAMPOS.map(k=>[k,Array.isArray(c[k])?[...c[k]].sort((a,b)=>a-b):c[k]]));
+const igual=(a,b)=>JSON.stringify(base(a))===JSON.stringify(base(b));
+function cartoes(){let out=S.dados.cartoes.map(c=>{let p=S.pend['e'+c.id];if(!p)return c;if(p.tipo==='excluir')return {...c,_st:'ex'};return {...c,...p.depois,_st:'mod'}});for(let [k,p] of Object.entries(S.pend))if(p.tipo==='novo')out.push({...p.depois,id:k,_st:'nv'});return out}
+/* Cores dos cartões iguais às da Agenda do Painel: pela etapa (cor cadastrada ou padrão da etapa). */
+const STAGE_VISUALS=[
+ {match:['em elaboracao','proposta em elaboracao'],color:'#fff4b3',accent:'#c9a900'},
+ {match:['revisao de proposta','revisao da proposta'],color:'#e2dcf7',accent:'#7f69b5'},
+ {match:['aguardando cliente','aguardando'],color:'#f8d5dc',accent:'#c05a74'},
+ {match:['definir participacao'],color:'#cee7b8',accent:'#568f32'},
+ {match:['reuniao ou visita','reunioes visitas','reuniao visita'],color:'#f6d2ad',accent:'#bd6d25'},
+ {match:['feriados','feriado'],color:'#d8f0f1',accent:'#4f9ea2'},
+ {match:['outro','outros'],color:'#e8ebf0',accent:'#7c8798'}];
+const normStage=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+function stageAccent(color,fallback='#7c8798'){let h=String(color||'').trim().replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');if(!/^[0-9a-f]{6}$/i.test(h))return fallback;return '#'+[0,2,4].map(i=>Math.max(0,Math.round(parseInt(h.slice(i,i+2),16)*.68)).toString(16).padStart(2,'0')).join('')}
+function corEtapa(id){let e=L().etapas.find(x=>x.id===id)||{},n=normStage(e.nome),v=STAGE_VISUALS.find(s=>s.match.some(m=>n===m||n.includes(m))),cad=/^#?[0-9a-f]{3,6}$/i.test(e.cor||'')?(e.cor.startsWith('#')?e.cor:'#'+e.cor):'';let color=cad||v?.color||'#e8ebf0';return {fundo:color,borda:cad?stageAccent(color,v?.accent):(v?.accent||stageAccent(color))}}
 
-<div id="settings" class="page hidden">
-  <section class="card"><h2>Categorias</h2>
-    <form id="catForm" class="row"><input id="newCat" class="grow" maxlength="45" required placeholder="Nova categoria" aria-label="Nova categoria"><button>Criar</button></form>
-    <div id="categories"></div>
-  </section>
-  <section class="card"><h2>Resumo</h2>
-    <div class="kpis"><div><strong id="kpiDone">0</strong>concluídas em 7 dias</div><div><strong id="kpiPend">0</strong>pendentes no total</div><div><strong id="kpiLate">0</strong>atrasadas</div></div>
-    <p class="small">Concluídas por dia</p>
-    <div id="bars" class="bars"></div>
-    <div id="mostMoved"></div>
-  </section>
-  <section class="card"><h2>Backup</h2>
-    <p id="storageStatus" class="small"></p>
-    <p id="lastBackup" class="small strong"></p>
-    <p class="small">Salve seus dados em um arquivo para poder restaurá-los ou passar para outro aparelho.</p>
-    <button id="export" type="button">💾 Salvar backup</button>
-    <p id="backupHint" class="small"></p>
-    <div id="filesSlot"></div>
-    <label for="import">Importar backup</label><input id="import" type="file" accept=".json,application/json">
-    <p class="small">A importação substitui os dados atuais (é possível desfazer logo em seguida).</p>
-    <h3>Cópias automáticas</h3>
-    <p class="small">O app guarda sozinho como os dados estavam no início de cada um dos últimos 7 dias de uso.</p>
-    <div id="snapList"></div>
-  </section>
-  <footer>Os dados ficam neste aparelho. Faça backups periódicos.<br>Pendências Diárias <b id="appVersionFooter"></b></footer>
-</div>
-</main>
+/* ---------- ícones ---------- */
+const IC={
+ busca:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+ mais:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>',
+ enviar:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>',
+ pasta:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+ hoje:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15" r="1.6" fill="currentColor"/></svg>',
+ seta:'<svg width="9" height="15" viewBox="0 0 9 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m1.5 1.5 6 6-6 6"/></svg>',
+ voltar:'<svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 2 10l8 8"/></svg>',
+ ajustes:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+ cal:'<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>'};
+const SEM=['dom','seg','ter','qua','qui','sex','sáb'];
+const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const dt=s=>new Date(s+'T12:00');
+const diaLongo=s=>{let d=dt(s);return `${['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'][d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]}`.replace(/^./,c=>c.toUpperCase())};
 
-<button id="fab" class="fab" type="button" aria-label="Nova pendência">+</button>
-<div id="toast" class="toast hidden" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastAction" type="button" class="hidden"></button><button id="toastAction2" type="button" class="hidden"></button></div>
-<div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><section class="card"><h2 id="modalTitle"></h2>
-  <form id="modalForm" novalidate><div id="modalBody"></div><div id="modalExtras" class="extras hidden"></div><p id="modalError" class="error" role="alert"></p>
-  <div class="modalactions"><button type="button" id="modalDelete" class="danger hidden" aria-label="Excluir pendência">🗑</button><button type="button" id="modalCancel">Cancelar</button><button id="modalOk" class="primary" type="submit">Salvar</button></div></form></section></div>
-<nav class="nav" aria-label="Abas"><button id="tabAgenda" type="button" class="active" aria-current="page">☑️ Pendências</button><button id="tabSettings" type="button">⚙️ Categorias e Backup</button></nav>
+/* ---------- tela principal ---------- */
+let SHELL='';
+function render(){if(!S.dados){SHELL='';$('app').innerHTML=`<div class="inicio"><div class="logo">PA</div><h2>Painel Agenda</h2><p>A Agenda da Área Técnica no seu iPhone.</p><ol class="passos"><li>No computador, o administrador autoriza você e passa o seu <b>código</b>.</li><li>Toque em <b>Abrir Agenda</b> e escolha <b>agenda.painel</b> em Arquivos › OneDrive › a sua pasta.</li><li>Digite o código. Pronto.</li></ol><button class="btn pri" onclick="$('arq').click()">Abrir Agenda</button><button class="btn" style="margin-top:10px" onclick="telaAjustes()">Ajustes e aparência</button><p style="font-size:12px;color:var(--muted);margin-top:18px">Versão ${APP_VER} · Para instalar: Safari › Compartilhar › Adicionar à Tela de Início</p></div>`;return}
+let chave=S.dados.modo+'|'+(S.dados.usuario?.id||'')+'|'+S.dados.gerado_em;
+if(SHELL!==chave){SHELL=chave;$('app').innerHTML=`<div class="topo"><div class="l1"><div class="mes" id="mes"></div><div class="acoes"><button class="chip" onclick="irHoje()">Hoje</button>${edita()?'':'<span class="chip">Leitura</span>'}</div></div><div class="quem"><span>${esc(S.dados.usuario?.nome||'')} · cópia de ${esc(quando(S.dados.gerado_em))}</span><b class="ver" title="Versão do app" onclick="telaAjustes()">v${APP_VER}</b></div><div class="faixa" id="faixa"></div></div>
+<div class="busca"><label class="campoBusca">${IC.busca}<input id="buscaIn" type="search" placeholder="Buscar" value="${esc(S.busca)}" oninput="S.busca=this.value;atualizar()"></label><select class="selEtapa" id="selEtapa" onchange="S.fEtapa=this.value;atualizar()"><option value="">Etapas</option>${L().etapas.filter(p=>p.ativo).map(p=>`<option value="${p.id}">${esc(p.nome)}</option>`).join('')}</select></div>
+<main><div id="lista"></div></main>
+<nav class="abas" id="abas"></nav>`;
+ $('faixa').addEventListener('scroll',()=>{clearTimeout(render.t);render.t=setTimeout(mesVisivel,60)},{passive:true});$('selEtapa').value=S.fEtapa||''}
+atualizar({centralizar:'auto'})}
+function contagem(){let c={};for(let x of cartoes())if(x._st!=='ex'||true)c[x.data_atividade]=(c[x.data_atividade]||0)+1;return c}
+function diasDaFaixa(){let p=S.dados.periodo||{};let a=dt(p.de||hoje()),b=dt(p.ate||hoje());let ini=new Date(Math.min(a,dt(S.dia),dt(hoje())-0));let fim=new Date(Math.max(b,dt(S.dia)));ini.setDate(ini.getDate()-3);fim.setDate(fim.getDate()+3);let out=[];for(let d=new Date(ini);d<=fim;d.setDate(d.getDate()+1))out.push(iso(d));return out}
+function atualizar(o={}){if(!S.dados||!$('faixa'))return;let cont=contagem(),hj=hoje();
+ let f=$('faixa'),sl=f.scrollLeft;
+ f.innerHTML=diasDaFaixa().map(s=>{let d=dt(s),n=cont[s]||0,fds=d.getDay()===0||d.getDay()===6;return `<button class="dia${s===S.dia?' on':''}${s===hj?' hoje':''}${fds?' fds':''}" data-d="${s}" onclick="selDia('${s}')"><span class="sem">${SEM[d.getDay()]}</span><span class="num">${d.getDate()}</span><span class="pts">${'<i></i>'.repeat(Math.min(n,3))}</span></button>`}).join('');
+ f.scrollLeft=sl;if(o.centralizar)centralizar(o.centralizar);
+ $('mes').textContent=mesDe(S.dia);
+ let n=Object.keys(S.pend).length;
+ $('abas').innerHTML=edita()?`<button class="aba pri" onclick="editar(null)">${IC.mais}Novo</button><button class="aba" onclick="telaEnviar()">${IC.enviar}Enviar${n?`<span class="bdg">${n}</span>`:''}</button><button class="aba" onclick="irHoje()">${IC.hoje}Hoje</button><button class="aba" onclick="$('arq').click()">${IC.pasta}Abrir cópia</button><button class="aba" onclick="telaAjustes()">${IC.ajustes}Ajustes</button>`:`<button class="aba" onclick="irHoje()">${IC.hoje}Hoje</button><button class="aba" onclick="$('arq').click()">${IC.pasta}Abrir cópia</button><button class="aba" onclick="telaAjustes()">${IC.ajustes}Ajustes</button>`;
+ let q=S.busca.trim().toLowerCase();
+ let lista=cartoes().filter(c=>(q?true:c.data_atividade===S.dia)&&(!S.fEtapa||c.etapa_id===+S.fEtapa)&&(!q||[orc(c.numero_orcamento),nome('atividades',c.nome_atividade_id),nome('etapas',c.etapa_id)].join(' ').toLowerCase().includes(q)));
+ lista.sort((a,b)=>(a.data_atividade||'').localeCompare(b.data_atividade||'')||ordemEtapa(a.etapa_id)-ordemEtapa(b.etapa_id));
+ let l=$('lista');l.innerHTML=listaHtml(lista,q);
+ if(o.anim){l.style.transition='none';l.style.transform=`translateX(${o.anim>0?48:-48}px)`;l.style.opacity='.2';requestAnimationFrame(()=>requestAnimationFrame(()=>{l.style.transition='';l.style.transform='';l.style.opacity=''}))}}
+function listaHtml(lista,q){let topo=q?`<div class="titDia"><b>Resultados</b><span>${lista.length} cartão(ões)</span></div>`:`<div class="titDia"><b>${esc(diaLongo(S.dia))}</b><span>${lista.length?lista.length+(lista.length===1?' cartão':' cartões'):''}</span></div>`;
+ if(!lista.length)return topo+`<div class="vazio">${IC.cal}<b>${q?'Nada encontrado':'Sem cartões neste dia'}</b>${q?'Tente outro termo.':'Arraste para o lado ou role a barra de datas.'}</div>`;
+ let grupos=[];for(let c of lista){let g=q?br(c.data_atividade):nome('etapas',c.etapa_id);let x=grupos.find(z=>z.g===g);if(!x)grupos.push(x={g,et:c.etapa_id,itens:[]});x.itens.push(c)}
+ return topo+grupos.map(G=>`<div class="grp">${q?'':`<i style="background:${corEtapa(G.et).borda}"></i>`}${esc(G.g)} <small>${G.itens.length}</small></div>`+G.itens.map(c=>{let cor=corEtapa(c.etapa_id);let mk=c._st==='mod'?'<span class="marca mod">alterado</span>':c._st==='nv'?'<span class="marca nv">novo</span>':c._st==='ex'?'<span class="marca ex">excluir</span>':c.feriado?'<span class="marca fer">feriado</span>':'';return `<div class="card${c._st==='ex'?' excl':''}" style="--cf:${cor.fundo};--cb:${cor.borda}" onclick="editar('${c.id}')"><div class="txt"><div class="t">${esc(orc(c.numero_orcamento))}${mk}</div><div class="m">${esc(nome('atividades',c.nome_atividade_id))}${q?' · '+esc(nome('etapas',c.etapa_id)):''}</div></div><span class="seta">${IC.seta}</span></div>`}).join('')).join('')}
+function mesDe(s){let d=dt(s);let m=MESES[d.getMonth()];return `${m[0].toUpperCase()+m.slice(1)} de ${d.getFullYear()}`}
+function centralizar(modo){let f=$('faixa'),el=f&&f.querySelector(`[data-d="${S.dia}"]`);if(!el)return;let x=el.offsetLeft-f.clientWidth/2+el.offsetWidth/2;f.scrollTo({left:x,behavior:modo==='auto'?'auto':'smooth'})}
+function mesVisivel(){let f=$('faixa');if(!f)return;let meio=f.scrollLeft+f.clientWidth/2;let el=[...f.children].find(e=>e.offsetLeft+e.offsetWidth>=meio);if(el)$('mes').textContent=mesDe(el.dataset.d)}
+function selDia(s){let dir=s>S.dia?1:-1;if(s===S.dia)return;S.dia=s;atualizar({centralizar:'smooth',anim:dir})}
+function irHoje(){S.busca='';if($('buscaIn'))$('buscaIn').value='';let h=hoje();let dir=h>S.dia?1:-1;S.dia=h;atualizar({centralizar:'smooth',anim:h===S.dia?0:dir})}
+function ordemEtapa(id){let e=L().etapas.find(x=>x.id===id);return e?e.ordem:999}
+function mudaDia(n){let d=dt(S.dia);d.setDate(d.getDate()+n);S.dia=iso(d);atualizar({centralizar:'smooth',anim:n})}
+(function(){let x0=null,y0=null,t0=0;document.addEventListener('touchstart',e=>{if(!S.dados||document.querySelector('.tela')||S.busca.trim()||e.touches.length!==1||e.target.closest('input,select,.faixa,.abas,dialog,.topo'))return;x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now()},{passive:true});document.addEventListener('touchend',e=>{if(x0===null)return;let t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5&&Date.now()-t0<800)mudaDia(dx<0?1:-1)},{passive:true})})();
+
+/* ---------- cartão ---------- */
+let ED=null;
+function editar(id){let c=id===null?null:cartoes().find(x=>String(x.id)===String(id));let novo=!c;let pode=edita()&&!(c&&c.feriado);ED=novo?{numero_orcamento:'',nome_atividade_id:L().atividades.find(a=>a.ativo)?.id,etapa_id:L().etapas.find(a=>a.ativo)?.id,data_atividade:S.dia,status_id:L().status.find(a=>a.ativo)?.id,disciplinas:[],pessoas:[]}:{...base(c)};let key=novo?null:(String(c.id).startsWith('n')?c.id:'e'+c.id);
+ let sel=(lista,campo)=>`<select ${pode?'':'disabled'} onchange="ED.${campo}=+this.value;${campo==='etapa_id'?'pintaCor()':''}">${L()[lista].filter(x=>x.ativo||x.id===ED[campo]).map(x=>`<option value="${x.id}" ${x.id===ED[campo]?'selected':''}>${esc(x.nome)}</option>`).join('')}</select>`;
+ let chips=(lista,campo)=>`<div class="chips">${L()[lista].filter(x=>x.ativo||ED[campo].includes(x.id)).map(x=>`<span class="${ED[campo].includes(x.id)?'on':''}" onclick="togg('${campo}',${x.id},this)">${esc(x.nome)}</span>`).join('')||'<span style="background:none;color:var(--muted)">Nenhuma cadastrada</span>'}</div>`;
+ let t=document.createElement('div');t.className='tela'+(pode?'':' ro');t.id='telaCard';
+ t.innerHTML=`<div class="nav"><button onclick="fecharTela()">${IC.voltar} Agenda</button><b>${novo?'Novo cartão':pode?'Editar':'Cartão'}</b>${pode?`<button class="dir" onclick="salvarCartao(${novo?'null':`'${key}'`})">Salvar</button>`:'<span></span>'}</div><div class="corpo">
+ <div class="faixaCor" id="faixaCor"></div>
+ <div class="sec">Orçamento e atividade</div><div class="grupo">
+ <div class="lin"><label>Orçamento</label><input list="orcs" value="${esc(ED.numero_orcamento)}" ${pode?'':'disabled'} oninput="ED.numero_orcamento=this.value.split(' ')[0].trim()" placeholder="Número"><datalist id="orcs">${L().orcamentos.slice(0,800).map(o=>`<option value="${esc(o.numero)}${o.nome?' · '+esc(o.nome):''}">`).join('')}</datalist></div>
+ <div class="lin"><label>Atividade</label>${sel('atividades','nome_atividade_id')}</div></div>
+ ${ED.numero_orcamento&&orc(ED.numero_orcamento)!==ED.numero_orcamento?`<div class="nota">${esc(orc(ED.numero_orcamento))}</div>`:''}
+ <div class="sec">Agenda</div><div class="grupo">
+ <div class="lin"><label>Data</label><input type="date" value="${esc(ED.data_atividade)}" ${pode?'':'disabled'} onchange="ED.data_atividade=this.value"></div>
+ <div class="lin"><label>Etapa</label>${sel('etapas','etapa_id')}</div>
+ <div class="lin"><label>Status</label>${sel('status','status_id')}</div></div>
+ <div class="sec">Disciplinas</div><div class="grupo">${chips('disciplinas','disciplinas')}</div>
+ ${c&&!novo&&c.atualizado_em?`<div class="nota">Última alteração no Painel: ${esc(quando(c.atualizado_em))}</div>`:''}
+ ${c&&c.feriado?'<div class="nota">Cartão automático de feriado: não é alterado pelo celular.</div>':''}
+ ${pode?`<div class="botoes"><button class="btn pri" onclick="salvarCartao(${novo?'null':`'${key}'`})">Salvar</button>${c&&c._st&&c._st!=='nv'?`<button class="btn" onclick="desfazer('${key}')">Desfazer alteração</button>`:''}${novo?'':`<button class="btn dan" onclick="excluir('${key}')">${c._st==='ex'?'Desfazer exclusão':'Excluir cartão'}</button>`}</div>`:''}
+ </div>`;document.body.appendChild(t);pintaCor()}
+function pintaCor(){let f=$('faixaCor');if(f&&ED)f.style.background=corEtapa(ED.etapa_id).borda}
+function togg(campo,id,el){let a=ED[campo];let i=a.indexOf(id);if(i>=0)a.splice(i,1);else a.push(id);el.classList.toggle('on')}
+function fecharTela(){document.querySelectorAll('.tela').forEach(t=>t.remove());render()}
+async function salvarCartao(key){let n=String(ED.numero_orcamento||'').trim();if(!n){msg('Informe o orçamento.');return}if(!ED.data_atividade){msg('Informe a data.');return}ED.numero_orcamento=n;
+ if(key===null){S.pend['n'+Date.now()]={tipo:'novo',id:null,depois:base(ED)}}
+ else if(key.startsWith('n')){S.pend[key].depois=base(ED)}
+ else{let id=+key.slice(1);let orig=S.dados.cartoes.find(c=>c.id===id);if(igual(orig,ED))delete S.pend[key];else S.pend[key]={tipo:'alterado',id,base_atualizado_em:orig.atualizado_em,antes:base(orig),depois:base(ED)}}
+ await salvarPend();S.dia=ED.data_atividade;msg('Guardado no iPhone. Envie quando quiser.');fecharTela()}
+async function excluir(key){if(key.startsWith('n')){if(!confirm('Descartar este cartão novo?'))return;delete S.pend[key]}else{let id=+key.slice(1);if(S.pend[key]?.tipo==='excluir'){delete S.pend[key]}else{if(!confirm('Marcar este cartão para excluir? Só será excluído depois que o administrador confirmar no Painel.'))return;let orig=S.dados.cartoes.find(c=>c.id===id);S.pend[key]={tipo:'excluir',id,base_atualizado_em:orig.atualizado_em,antes:base(orig)}}}await salvarPend();fecharTela()}
+async function desfazer(key){delete S.pend[key];await salvarPend();fecharTela()}
+
+/* ---------- ajustes ---------- */
+function temaAtual(){return ls.get('pa_tema')||'auto'}
+function aplicarTema(t){if(t==='claro'||t==='escuro'){ls.set('pa_tema',t);document.documentElement.setAttribute('data-tema',t)}else{ls.del('pa_tema');document.documentElement.removeAttribute('data-tema')}document.querySelectorAll('#segTema button').forEach(b=>b.classList.toggle('on',b.dataset.t===temaAtual()))}
+function telaAjustes(){let d=S.dados,t=document.createElement('div');t.className='tela';t.id='telaAjustes';
+ t.innerHTML=`<div class="nav"><button onclick="fecharTela()">${IC.voltar} Agenda</button><b>Ajustes</b><span></span></div><div class="corpo">
+ <div class="sec">Aparência</div><div class="grupo"><div class="seg" id="segTema">${[['auto','Automático'],['claro','Claro'],['escuro','Escuro']].map(([k,r])=>`<button type="button" data-t="${k}" class="${temaAtual()===k?'on':''}" onclick="aplicarTema('${k}')">${r}</button>`).join('')}</div></div>
+ <div class="nota">Automático segue o modo claro/escuro do iPhone.</div>
+ ${d?`<div class="sec">Cópia da Agenda</div><div class="grupo"><div class="lin"><label>Usuário</label><span class="val">${esc(d.usuario?.nome||'')}</span></div><div class="lin"><label>Acesso</label><span class="val">${edita()?'Alterar':'Somente leitura'}</span></div><div class="lin"><label>Cópia de</label><span class="val">${esc(quando(d.gerado_em))}</span></div><div class="lin"><label>Cartões</label><span class="val">${d.cartoes.length}</span></div></div>`:''}
+ <div class="sec">Segurança</div><div class="grupo"><div class="lin"><button class="acao" type="button" onclick="esquecerCodigo()">Esquecer o código neste iPhone</button></div></div>
+ <div class="sec">App</div><div class="grupo"><div class="lin"><label>Versão</label><span class="val">${APP_VER}</span></div><div class="lin"><button class="acao" type="button" onclick="verificarAtualizacao()">Verificar atualização</button></div></div>
+ </div>`;document.body.appendChild(t)}
+function esquecerCodigo(){ls.del(K.cod);msg('Código esquecido: o app vai pedir o código na próxima abertura.')}
+async function verificarAtualizacao(){try{let r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});let v=await r.json();if(v.versao&&v.versao!==APP_VER)checarVersao();else msg('Você já está na versão mais recente ('+APP_VER+').')}catch(e){msg('Sem internet para verificar agora.')}}
+
+/* ---------- enviar ---------- */
+function telaEnviar(){let itens=Object.entries(S.pend);let cores={novo:['#d7f2e3','#156b41'],alterado:['#dbe9ff','#1b5ea8'],excluir:['#fde2e1','#b42318']};let t=document.createElement('div');t.className='tela';
+ t.innerHTML=`<div class="nav"><button onclick="fecharTela()">${IC.voltar} Agenda</button><b>Enviar alterações</b><span></span></div><div class="corpo">${itens.length?`<div class="sec">${itens.length} alteraç${itens.length===1?'ão':'ões'} guardada${itens.length===1?'':'s'} no iPhone</div><div class="grupo">${itens.map(([k,p])=>{let c=p.depois||p.antes;let rot={novo:'Novo',alterado:'Alterado',excluir:'Excluir'}[p.tipo];let dif=p.tipo==='alterado'?CAMPOS.filter(f=>JSON.stringify(p.antes[f])!==JSON.stringify(p.depois[f])).map(f=>({numero_orcamento:'orçamento',nome_atividade_id:'atividade',etapa_id:'etapa',data_atividade:'data',status_id:'status',disciplinas:'disciplinas',pessoas:'pessoas'}[f])).join(', '):'';return `<div class="chg"><span class="tp" style="background:${cores[p.tipo][0]};color:${cores[p.tipo][1]}">${rot}</span><div><b>${esc(orc(c.numero_orcamento))}</b><small>${esc(nome('atividades',c.nome_atividade_id))} · ${br(c.data_atividade)}${dif?' · mudou: '+esc(dif):''}</small></div></div>`}).join('')}</div>
+ <div class="nota">Toque em <b>Salvar no OneDrive</b> › <b>Salvar em Arquivos</b> › OneDrive › a sua pasta. No computador, o administrador revisa e confirma em “📱 Celular”, na Agenda.</div>
+ <div class="botoes"><button class="btn pri" onclick="enviar()">Salvar no OneDrive</button><button class="btn" onclick="limparEnviadas()">Já salvei: limpar a lista</button></div>`:`<div class="vazio">${IC.enviar}<b>Nenhuma alteração para enviar</b>Altere ou crie cartões na Agenda.</div>`}</div>`;document.body.appendChild(t)}
+async function enviar(){let agora=new Date();let nomeArq=`alteracoes_${iso(agora)}_${String(agora.getHours()).padStart(2,'0')}${String(agora.getMinutes()).padStart(2,'0')}.painel`;let corpo={formato:'painel-agenda-alteracoes',versao:1,usuario_id:S.dados.usuario?.id,base_gerado_em:S.dados.gerado_em,criado_em:agora.toISOString(),alteracoes:Object.values(S.pend)};let env=await fechar(corpo,S.codigo,{usuario_id:S.dados.usuario?.id});let file=new File([JSON.stringify(env)],nomeArq,{type:'application/octet-stream'});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:nomeArq});if(confirm('Salvou o arquivo na sua pasta do OneDrive? Toque em OK para limpar a lista do iPhone.'))await limparEnviadas(true);return}catch(e){if(e.name==='AbortError')return}}
+ let a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=nomeArq;document.body.appendChild(a);a.click();a.remove();msg('Arquivo gerado. Salve-o na sua pasta do OneDrive.')}
+async function limparEnviadas(sem){if(!sem&&!confirm('Limpar a lista? Faça isso só depois de salvar o arquivo no OneDrive.'))return;S.pend={};await salvarPend();msg('Lista limpa.');fecharTela()}
+
+/* ---------- atualização do app ---------- */
+let swReg=null;
+async function checarVersao(){try{let r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;let v=await r.json();if(v.versao&&v.versao!==APP_VER){$('novaVersaoTxt').textContent=`(${APP_VER} → ${v.versao})${v.novidades?': '+v.novidades:''}`;$('novaVersao').style.display='block';if(swReg)swReg.update().catch(()=>{})}}catch(e){}}
+async function atualizarApp(){$('novaVersaoTxt').textContent='atualizando…';try{if(swReg){await swReg.update();let w=swReg.waiting||swReg.installing;if(w){w.postMessage('atualizar');setTimeout(()=>location.reload(),1500);return}}}catch(e){}if('caches' in window){for(let k of await caches.keys())await caches.delete(k)}location.reload()}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checarVersao()});
+setInterval(checarVersao,30*60*1000);
+
+/* ---------- início ---------- */
+(async function(){if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>{swReg=r}).catch(()=>{});setTimeout(checarVersao,1500);let raw=ls.get(K.env);if(raw){try{let env=JSON.parse(raw);let r=await desbloquear(env,`Cópia de ${quando(env.gerado_em)}. Digite o seu código para abrir.`);if(r&&r.dados.formato==='painel-agenda-celular'){S.env=env;S.dados=r.dados;S.codigo=r.codigo;await carregarPend()}}catch(e){}}render()})();
+</script>
 </body>
 </html>
