@@ -1,4 +1,11 @@
-PENDENCIAS DIARIAS V14.5
+PENDENCIAS DIARIAS V14.7
+
+V14.7: icone com o calendario maior (menos borda azul). Substitua os 5 arquivos de icone e o version.js. Para o iPhone mostrar o novo icone, siga os passos da V14.6 (backup, remover o atalho e adicionar de novo pelo Safari).
+
+
+V14.6: icone novo (calendario com check). Arquivos: icon-192.png, icon-512.png, icon-maskable-192.png, icon-maskable-512.png e apple-touch-icon.png (novo, tamanho do iPhone).
+Para o iPhone mostrar o icone novo: 1) faca backup no app; 2) atualize o app (faixa azul); 3) remova o atalho da Tela de Inicio e adicione de novo pelo Safari (Compartilhar > Adicionar a Tela de Inicio). Confira se as pendencias continuam la; se nao, importe o backup.
+
 
 V14.5: botao "Abrir app Arquivos" (iPhone) / "Abrir Downloads" (Android) no painel do Calendario e na secao Backup. Ele abre o app/pasta; o arquivo em si precisa ser tocado la dentro (o navegador nao permite abrir um arquivo especifico do aparelho).
 
