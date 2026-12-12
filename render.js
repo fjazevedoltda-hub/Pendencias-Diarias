@@ -3,7 +3,7 @@ import {$,el,opt,today,addDays,parseDate,localDate,daysBetween,shortDate,longDat
 import {data,readSnaps,migrate,setData,commit} from './store.js';
 import {ui,hooks,withUndo,openModal} from './ui.js';
 import {openTask,toggleTask,deleteTask} from './taskform.js';
-import {sorter,lateItems,isManual,moveOrder} from './tasks.js';
+import {sorter,lateItems,isManual,moveOrder,bringForward} from './tasks.js';
 import {catColor,renameCategory,deleteCategory,cycleColor} from './cats.js';
 
 // ---------- Deslizar para revelar ações ----------
@@ -82,13 +82,14 @@ function shiftWeek(dir){
 // ---------- Cabeçalho do dia e semana ----------
 function renderDay(date){
   const diff=daysBetween(today(),date),rel=diff===0?'Hoje':diff===-1?'Ontem':diff===1?'Amanhã':'';
-  $('dateLabel').replaceChildren(document.createTextNode(longDate(date)));if(rel)$('dateLabel').append(' ',el('span','relbadge',rel));
+  $('dateLabel').replaceChildren(document.createTextNode(longDate(date).replace('-feira','')+' ▾'));if(rel)$('dateLabel').append(' ',el('span','relbadge',rel));
+  $('today').classList.toggle('hidden',diff===0);
   const mon=addDays(date,-((parseDate(date).getDay()+6)%7)),w=$('week'),t=today();w.replaceChildren();
   ['S','T','Q','Q','S','S','D'].forEach((wd,i)=>{const s=addDays(mon,i);
     const pend=data.items.filter(x=>x.date===s&&!x.done).length,late=s<t&&pend>0;
     const b=el('button','wday'+(s===date?' sel':'')+(s===t?' tod':'')+(pend?' has':'')+(late?' late':''));b.type='button';
     b.setAttribute('aria-label',`${longDate(s)}: ${pend} pendente${pend===1?'':'s'}`);if(s===date)b.setAttribute('aria-current','date');
-    b.append(el('span','wd',wd),el('strong',null,String(parseDate(s).getDate())),el('span','cnt',pend?String(pend):'·'));
+    b.append(el('span','wd',wd),el('strong',null,String(parseDate(s).getDate())),el('span','cnt',pend?String(pend):''));
     b.addEventListener('click',()=>{if(weekDragged)return;$('date').value=s;render()});w.append(b)});
   // Legenda: mês da semana mostrada e dica de arrastar
   const fim=addDays(mon,6),m1=parseDate(mon).toLocaleDateString('pt-BR',{month:'short'}),m2=parseDate(fim).toLocaleDateString('pt-BR',{month:'short',year:'numeric'});
@@ -117,8 +118,12 @@ function renderList(date,items){
   const byCat=items.filter(x=>!catF||x.category===catF);
   const pending=byCat.filter(x=>!x.done).sort(sortFn),finished=byCat.filter(x=>x.done).sort(sortFn);
   const late=date===today()&&showPending?lateItems(date).filter(x=>!catF||x.category===catF).sort((a,b)=>a.date.localeCompare(b.date)||sortFn(a,b)):[];
-  if(late.length){const lc=prefs.get(P.LATE_COLLAPSED)==='1';const t=el('button','donetoggle latetoggle',`${lc?'▸':'▾'} ⚠ Atrasadas (${late.length})`);t.type='button';t.setAttribute('aria-expanded',!lc);
-    t.addEventListener('click',()=>{prefs.set(P.LATE_COLLAPSED,lc?'0':'1');render()});list.append(t);if(!lc)late.forEach(x=>list.append(itemRow(x,{showDate:true})));
+  if(late.length){const lc=prefs.get(P.LATE_COLLAPSED)==='1';const head=el('div','latehead');
+    const t=el('button','donetoggle latetoggle',`${lc?'▸':'▾'} ⚠ Atrasadas (${late.length})`);t.type='button';t.setAttribute('aria-expanded',!lc);
+    t.addEventListener('click',()=>{prefs.set(P.LATE_COLLAPSED,lc?'0':'1');render()});
+    const bring=el('button','bringbtn','↪ Trazer para hoje');bring.type='button';bring.id='copy';
+    bring.addEventListener('click',()=>withUndo(r=>`${r.moved} pendência(s) trazida(s) para hoje`+(r.dropped?`, ${r.dropped} duplicada(s) removida(s).`:'.'),()=>bringForward(date)));
+    head.append(t,bring);list.append(head);if(!lc)late.forEach(x=>list.append(itemRow(x,{showDate:true})));
     if(pending.length||finished.length)list.append(el('div','sep','Hoje'))}
   if(showPending)pending.forEach(x=>list.append(itemRow(x)));
   if(showDone&&finished.length){
@@ -184,7 +189,5 @@ export function render(){
   renderList(date,items);
   $('sortBtn').classList.toggle('hidden',ui.reorder||!!q||pend<2);$('sortBtn').textContent=isManual()?'⇅ Ordem manual':'⇅ Ordenar';
   $('swipeHint').classList.toggle('hidden',ui.reorder);
-  const n=lateItems(date).length;$('copy').classList.toggle('hidden',!n||!!q||ui.reorder);
-  $('copy').textContent=`↪ Trazer ${n} pendência${n===1?'':'s'} anterior${n===1?'':'es'} para este dia`;
   renderCategories();renderStats();renderSnaps();renderBackup();
 }

@@ -24,7 +24,7 @@ export const REPEATS={daily:'Todo dia',weekdays:'Dias úteis (seg. a sex.)',week
 
 // Preferências do aparelho (não vão para o backup)
 export const P={THEME:'pendencias-theme',LAST_BACKUP:'pendencias-last-backup',DONE_COLLAPSED:'pendencias-done-collapsed',
-  LATE_COLLAPSED:'pendencias-late-collapsed',SORT:'pendencias-sort',LAST_CAT:'pendencias-last-category',REMINDED:'pendencias-reminded'};
+  LATE_COLLAPSED:'pendencias-late-collapsed',SORT:'pendencias-sort',LAST_CAT:'pendencias-last-category',REMINDED:'pendencias-reminded',PURGE_DAYS:'pendencias-purge-days',PURGED:'pendencias-purged'};
 export const prefs={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
 
 const UA=navigator.userAgent||'';

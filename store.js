@@ -5,6 +5,7 @@ export const KEY='pendencias-pwa-v1',SNAP_KEY='pendencias-snapshots',SCHEMA=2,SN
 export let data;
 export let loadProblem=null;
 const listeners=[];let onError=null;
+export let changeCount=0; // aumenta a cada alteração salva (usado pelo Desfazer)
 export const onChange=f=>listeners.push(f);
 export const onSaveError=f=>{onError=f};
 export const notify=()=>listeners.forEach(f=>f());
@@ -28,6 +29,7 @@ export function migrate(obj){
     if(REPEATS[i.repeat]){it.repeat=i.repeat;it.seriesId=String(i.seriesId||id);if(Number.isInteger(i.anchor))it.anchor=i.anchor}
     if(TIME_RE.test(i.remind||''))it.remind=i.remind;
     if(Number.isFinite(i.order))it.order=i.order;
+    if(typeof i.nextId==='string')it.nextId=i.nextId;
     if(Number.isInteger(i.moves)&&i.moves>0)it.moves=i.moves;
     items.push(it)}
   if(obj.items.length&&!items.length)throw Error('nenhuma atividade válida no arquivo');
@@ -55,7 +57,7 @@ export function snapshotIfNeeded(){
   while(true){try{localStorage.setItem(SNAP_KEY,JSON.stringify(snaps));return}catch{const ks=Object.keys(snaps).sort();if(ks.length<=1)return;delete snaps[ks[0]]}}
 }
 
-export function commit(){snapshotIfNeeded();try{localStorage.setItem(KEY,JSON.stringify(data))}catch{onError?.()}notify()}
+export function commit(){changeCount++;snapshotIfNeeded();try{localStorage.setItem(KEY,JSON.stringify(data))}catch{onError?.()}notify()}
 export const snapshot=()=>JSON.stringify(data);
 export function restore(str){data=JSON.parse(str);commit()}
 export function setData(d){data=d}

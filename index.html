@@ -35,11 +35,12 @@ setTimeout(function(){if(window.__appOk)return;var d=document.createElement('div
   <div id="backupBanner" class="banner hidden" role="status"><span>💾 <b id="backupMsg"></b> Seus dados ficam só neste aparelho.</span><button id="bannerLater" type="button">Depois</button><button id="bannerBackup" class="primary" type="button">Fazer backup</button></div>
 
   <section class="card">
-    <div class="datebar"><button id="prev" type="button" aria-label="Dia anterior">‹</button><input type="date" id="date" aria-label="Data"><button id="next" type="button" aria-label="Dia seguinte">›</button><button id="today" type="button">Hoje</button></div>
-    <div id="dateLabel" class="datelabel" aria-live="polite"></div>
+    <div class="dayrow"><button id="prev" type="button" class="navbtn" aria-label="Dia anterior">‹</button>
+      <label class="daypick" title="Escolher data"><span id="dateLabel" class="datelabel" aria-live="polite"></span><input type="date" id="date" aria-label="Escolher data"></label>
+      <button id="next" type="button" class="navbtn" aria-label="Dia seguinte">›</button><button id="today" type="button" class="todaybtn hidden">Hoje</button></div>
     <div id="week" class="week" role="group" aria-label="Semana (arraste para os lados para mudar de semana)"></div>
     <div id="weekCap" class="weekcap" aria-hidden="true"></div>
-    <div class="stats" role="group" aria-label="Filtrar por situação"><button type="button" class="stat" data-filter="all"><strong id="total">0</strong>Total</button><button type="button" class="stat" data-filter="pending"><strong id="pending">0</strong>Pendentes</button><button type="button" class="stat" data-filter="done"><strong id="completed">0</strong>Concluídas</button></div>
+    <div class="seg" role="group" aria-label="Filtrar por situação"><button type="button" class="stat" data-filter="all">Todas <b id="total">0</b></button><button type="button" class="stat" data-filter="pending">Pendentes <b id="pending">0</b></button><button type="button" class="stat" data-filter="done">Concluídas <b id="completed">0</b></button></div>
   </section>
 
   <section class="card">
@@ -48,7 +49,6 @@ setTimeout(function(){if(window.__appOk)return;var d=document.createElement('div
     <p id="swipeHint" class="swipehint">Toque para editar · deslize → editar, ← excluir</p>
     <div id="list"></div>
   </section>
-  <div class="copybar"><button id="copy" type="button" class="hidden"></button></div>
 </div>
 
 <div id="settings" class="page hidden">
@@ -71,6 +71,9 @@ setTimeout(function(){if(window.__appOk)return;var d=document.createElement('div
     <div id="filesSlot"></div>
     <label for="import">Importar backup</label><input id="import" type="file" accept=".json,application/json">
     <p class="small">A importação substitui os dados atuais (é possível desfazer logo em seguida).</p>
+    <h3>Limpeza automática</h3>
+    <label for="purgeDays">Apagar pendências concluídas após</label><select id="purgeDays"></select>
+    <p class="small">Conta a partir do dia em que foi concluída. As pendências abertas nunca são apagadas.</p>
     <h3>Cópias automáticas</h3>
     <p class="small">O app guarda sozinho como os dados estavam no início de cada um dos últimos 7 dias de uso.</p>
     <div id="snapList"></div>

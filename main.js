@@ -1,10 +1,10 @@
 // Pendências Diárias — inicialização e eventos da tela
 import {filesButton,$,today,addDays,parseDate,localDate,pad,prefs,P,IS_IOS,IS_ANDROID} from './util.js';
 import {load,data,loadProblem,onChange,onSaveError,commit,migrate,setData,snapshotIfNeeded,protectStorage} from './store.js';
-import {ui,toast,hideToast,withUndo,openModal,backHandlers,pushBack,popBack} from './ui.js';
+import {ui,hooks,modalOpen,toast,hideToast,withUndo,openModal,backHandlers,pushBack,popBack} from './ui.js';
 import {render,renderBackup,closeSwipe,swipeOpen} from './render.js';
 import {openTask,goDay} from './taskform.js';
-import {sorter,bringForward,fixOrder} from './tasks.js';
+import {sorter,bringForward,fixOrder,purgeDone,purgeDays,oldDone,PURGE_OPTIONS} from './tasks.js';
 import {addCategory} from './cats.js';
 
 const VERSION=self.APP_VERSION||'?';
@@ -17,12 +17,12 @@ $('appVersion').textContent=VERSION;$('appVersionFooter').textContent=VERSION;
 for(const [id,delta] of [['prev',-1],['next',1]])$(id).addEventListener('click',()=>{$('date').value=addDays($('date').value,delta);render()});
 $('today').addEventListener('click',()=>{$('date').value=today();render()});
 $('date').addEventListener('change',()=>{if(!$('date').value)$('date').value=today();render()});
+$('date').addEventListener('click',e=>{try{e.target.showPicker?.()}catch{}});
 $('catFilter').addEventListener('change',render);
 $('search').addEventListener('input',render);
 $('search').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
 document.querySelectorAll('.stat').forEach(b=>b.addEventListener('click',()=>{ui.statusFilter=b.dataset.filter;render()}));
 $('fab').addEventListener('click',()=>openTask(null));
-$('copy').addEventListener('click',()=>withUndo(r=>`${r.moved} pendência(s) trazida(s)`+(r.dropped?`, ${r.dropped} duplicada(s) removida(s).`:'.'),()=>bringForward($('date').value)));
 $('sortBtn').addEventListener('click',()=>{const date=$('date').value;
   const list=data.items.filter(x=>x.date===date&&!x.done).sort(sorter()); // mantém a ordem que já aparece
   prefs.set(P.SORT,'manual');fixOrder(list);ui.reorder=true;commit()});
@@ -70,13 +70,30 @@ backHandlers.none=()=>{if(swipeOpen())closeSwipe()};
 
 // ---------- Lembretes (com o app aberto) ----------
 function checkReminders(){
+  if(modalOpen())return; // Correção V14.8: espera a janela fechar
   const t=today(),now=new Date(),hm=pad(now.getHours())+':'+pad(now.getMinutes());
   let seen;try{seen=JSON.parse(prefs.get(P.REMINDED)||'{}')}catch{seen={}}if(seen.date!==t)seen={date:t,ids:[]};
-  const due=data.items.filter(x=>x.date===t&&!x.done&&x.remind&&x.remind<=hm&&!seen.ids.includes(x.id));if(!due.length)return;
-  seen.ids.push(...due.map(x=>x.id));prefs.set(P.REMINDED,JSON.stringify(seen));
+  const key=x=>x.id+'@'+x.remind; // mudar o horário gera um novo aviso
+  const mins=s=>{const [h,m]=s.split(':').map(Number);return h*60+m},agora=mins(hm);
+  // V14.9: só avisa se o horário passou há no máximo 15 minutos (não dispara lembretes antigos ao abrir o app)
+  const due=data.items.filter(x=>x.date===t&&!x.done&&x.remind&&agora>=mins(x.remind)&&agora-mins(x.remind)<=15&&!seen.ids.includes(key(x)));if(!due.length)return;
+  seen.ids.push(...due.map(key));prefs.set(P.REMINDED,JSON.stringify(seen));
   toast(due.length===1?`⏰ ${due[0].title}`:`⏰ ${due.length} lembretes para agora`,{label:'Ver',run:()=>goDay(t)});
 }
 setInterval(()=>{if(!document.hidden)checkReminders()},30000);
+hooks.afterModal=checkReminders;
+
+// ---------- Exclusão automática de concluídas antigas ----------
+function autoPurge(){const t=today();if(prefs.get(P.PURGED)===t)return;prefs.set(P.PURGED,t);
+  const days=purgeDays(),n=purgeDone(days);
+  if(n){commit();toast(`${n} concluída${n===1?'':'s'} com mais de ${days} dias ${n===1?'foi apagada':'foram apagadas'}.`)}}
+{const sel=$('purgeDays');PURGE_OPTIONS.forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;sel.append(o)});
+  sel.value=String(purgeDays());
+  sel.addEventListener('change',async()=>{const days=Number(sel.value),old=oldDone(days).length;
+    if(old){const ok=await openModal({title:'Apagar concluídas antigas?',message:`${old} concluída${old===1?'':'s'} com mais de ${days} dias ${old===1?'será apagada':'serão apagadas'} agora. Dá para desfazer logo em seguida.`,ok:'Apagar',danger:true});
+      if(!ok){sel.value=String(purgeDays());return}
+      prefs.set(P.PURGE_DAYS,String(days));withUndo(`${old} concluída${old===1?'':'s'} apagada${old===1?'':'s'}.`,()=>purgeDone(days))}
+    else{prefs.set(P.PURGE_DAYS,String(days));toast(days?`Concluídas serão apagadas após ${days} dias.`:'Concluídas não serão mais apagadas.')}})}
 
 // ---------- Armazenamento protegido ----------
 protectStorage().then(r=>{$('storageStatus').textContent=r==='yes'?'🔒 Armazenamento protegido pelo sistema.':r==='no'?'⚠️ O sistema não garantiu a proteção dos dados. No iPhone, use o app instalado na Tela de Início e faça backups.':''});
@@ -98,10 +115,10 @@ if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('control
 // ---------- Ao voltar para o app ----------
 let shownToday=today();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;const t=today();
-  if(t!==shownToday){if($('date').value===shownToday)$('date').value=t;shownToday=t;snapshotIfNeeded()}
+  if(t!==shownToday){if($('date').value===shownToday)$('date').value=t;shownToday=t;snapshotIfNeeded();autoPurge()}
   render();checkReminders();checkUpdate()});
 
 // ---------- Início ----------
-$('date').value=today();render();checkReminders();checkUpdate();
+$('date').value=today();render();autoPurge();checkReminders();checkUpdate();
 if(loadProblem)toast(loadProblem);
 window.__appOk=true;

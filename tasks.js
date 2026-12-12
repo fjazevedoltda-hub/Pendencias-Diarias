@@ -1,6 +1,6 @@
 // Regras das pendências: criar, alterar, concluir (repetição), ordenar, trazer atrasadas
 import {data} from './store.js';
-import {uid,nowISO,today,parseDate,localDate,norm,prefs,P,REPEATS,TIME_RE} from './util.js';
+import {uid,nowISO,today,addDays,parseDate,localDate,norm,prefs,P,REPEATS,TIME_RE} from './util.js';
 
 export const isManual=()=>prefs.get(P.SORT)==='manual';
 const alpha=(a,b)=>a.title.localeCompare(b.title,'pt-BR',{sensitivity:'base',numeric:true});
@@ -50,14 +50,25 @@ export const removeTask=id=>{data.items=data.items.filter(i=>i.id!==id)};
 // Concluir: se a pendência se repete, cria a próxima ocorrência (a partir de hoje). Devolve a nova, se criada.
 export function setDone(it,done){
   it.done=done;it.updatedAt=nowISO();
-  if(!done){delete it.doneAt;return null}
+  if(!done){delete it.doneAt;
+    // Correção V14.8: desmarcar remove a próxima ocorrência criada ao concluir, se ela ainda não foi mexida
+    if(it.nextId){const n=data.items.find(x=>x.id===it.nextId);
+      if(n&&!n.done&&n.updatedAt===n.createdAt)data.items=data.items.filter(x=>x!==n);delete it.nextId}
+    return null}
   it.doneAt=it.updatedAt;if(!it.repeat)return null;
   let n=nextDate(it.date,it.repeat,it.anchor);const t=today();while(n<t)n=nextDate(n,it.repeat,it.anchor);
   if(data.items.some(x=>x.seriesId===it.seriesId&&!x.done&&x.date>=n))return null;
   const c={...it,id:uid(),date:n,done:false,createdAt:it.updatedAt,updatedAt:it.updatedAt};
-  delete c.doneAt;delete c.moves;delete c.order;if(isManual())setOpt(c,'order',nextOrder(n));
-  data.items.push(c);return c;
+  delete c.doneAt;delete c.moves;delete c.order;delete c.nextId;if(isManual())setOpt(c,'order',nextOrder(n));
+  data.items.push(c);it.nextId=c.id;return c;
 }
+
+// Exclusão automática: apaga concluídas há mais de N dias (conta a partir do dia da conclusão).
+export const PURGE_OPTIONS=[['30','30 dias'],['60','60 dias'],['90','90 dias'],['0','Nunca']];
+export const purgeDays=()=>{const v=prefs.get(P.PURGE_DAYS);return v===null?30:Number(v)||0};
+export function oldDone(days){if(!days)return [];const lim=addDays(today(),-days);
+  return data.items.filter(x=>x.done&&(x.doneAt?localDate(new Date(x.doneAt)):x.date)<lim)}
+export function purgeDone(days){const old=new Set(oldDone(days));if(old.size)data.items=data.items.filter(x=>!old.has(x));return old.size}
 
 // Trazer atrasadas para o dia: move e remove duplicadas
 export function bringForward(date){

@@ -1,4 +1,21 @@
-PENDENCIAS DIARIAS V14.7
+PENDENCIAS DIARIAS V14.9
+
+V14.9 (interface):
+- Topo compacto: a data virou um titulo (toque para escolher no calendario), com setas para dia anterior/seguinte e botao "Hoje" so quando voce esta em outro dia. Os contadores viraram uma faixa fina de filtros (Todas / Pendentes / Concluidas). Cabem mais tarefas na tela.
+- Lembretes: o app so avisa se o horario passou ha no maximo 15 minutos (nao dispara lembretes antigos ao abrir).
+- "Trazer para hoje" agora fica junto do grupo "Atrasadas" e so aparece no dia de hoje (antes aparecia em dias futuros e podia levar as tarefas de hoje para la).
+- Aviso flutuante mais compacto e espaco no fim da lista, para nao cobrir tarefas.
+- Edicao: botoes "Amanha" e "Prox. segunda" logo abaixo da descricao.
+- Modo escuro: caixa de marcar mais visivel. Faixa da semana sem os pontinhos nos dias vazios.
+
+PENDENCIAS DIARIAS V14.8
+
+V14.8:
+- Limpeza automatica: pendencias concluidas sao apagadas apos 30 dias (conta a partir do dia da conclusao). Ajuste em Categorias e Backup > Limpeza automatica: 30, 60, 90 dias ou Nunca. Pendencias abertas nunca sao apagadas. As copias automaticas dos ultimos 7 dias permitem recuperar.
+- Correcao: o "Desfazer" so desfaz a acao do proprio aviso. Se voce fizer outra alteracao, o aviso some (antes ele desfazia tambem o que veio depois).
+- Correcao: desmarcar uma pendencia que se repete remove a proxima que tinha sido criada ao concluir (antes ficavam duas abertas).
+- Correcao: lembrete que chega com uma janela aberta e mostrado quando a janela fecha (antes era perdido). Mudar o horario gera um novo aviso.
+
 
 V14.7: icone com o calendario maior (menos borda azul). Substitua os 5 arquivos de icone e o version.js. Para o iPhone mostrar o novo icone, siga os passos da V14.6 (backup, remover o atalho e adicionar de novo pelo Safari).
 

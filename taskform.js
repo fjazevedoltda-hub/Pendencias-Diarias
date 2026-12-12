@@ -20,13 +20,12 @@ export async function openTask(x){
     {id:'notes',label:'Observações',type:'textarea',value:b.notes||'',maxlength:2000,placeholder:'Detalhes, telefone, endereço…'},
     {id:'repeat',label:'Repetir',type:'select',options:[['','Não repete'],...Object.entries(REPEATS)],value:b.repeat||''},
     {id:'remind',label:'Lembrete (horário)',type:'time',value:b.remind||'',hint:'O app avisa no horário quando estiver aberto. Para alerta com o app fechado, toque em “📅 Calendário”.'}];
-  const extras=[];
-  if(!isNew)extras.push(
-    {label:'⏭ Amanhã',run:(i,submit)=>{i.date.value=addDays(today(),1);submit()}},
-    {label:'⏩ Próx. semana',run:(i,submit)=>{i.date.value=nextMonday(today());submit()}});
-  extras.push({label:'📅 Calendário',run:i=>calendarPanel(i)});
+  const quick=isNew?[]:[
+    {label:'Amanhã',run:(i,submit)=>{i.date.value=addDays(today(),1);submit()}},
+    {label:'Próx. segunda',run:(i,submit)=>{i.date.value=nextMonday(today());submit()}}];
+  const extras=[{label:'📅 Calendário',run:i=>calendarPanel(i)}];
 
-  const v=await openModal({title:isNew?'Nova pendência':'Editar pendência',ok:isNew?'Adicionar':'Salvar',fields,more,
+  const v=await openModal({title:isNew?'Nova pendência':'Editar pendência',ok:isNew?'Adicionar':'Salvar',fields,quick,more,
     moreOpen:!!(x&&(x.notes||x.repeat||x.remind)),extras,onDelete:!isNew,autofocus:isNew||!IS_TOUCH,
     validate:v=>!v.title.trim()?'Descreva a atividade.':!DATE_RE.test(v.date)?'Informe uma data válida.'
       :isDuplicate({...v,title:v.title.trim()},x?.id)?{soft:true,msg:'Já existe uma pendência igual neste dia. Toque de novo para salvar mesmo assim.'}:null});
