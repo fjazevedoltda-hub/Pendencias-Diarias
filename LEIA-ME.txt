@@ -1,3 +1,7 @@
+PENDENCIAS DIARIAS V15.3
+
+V15.3: filtro "Futuras" na linha Todas / Pendentes / Concluidas. Mostra as pendencias abertas dos dias seguintes ao dia que esta na tela, agrupadas por dia e com o botao "↪ Hoje". Tocar no cabecalho abre aquele dia. O botao "Proximas" do topo continua igual (com atrasadas, Hoje e o ajuste de periodo).
+
 PENDENCIAS DIARIAS V15.2
 
 V15.2: as atrasadas tambem aparecem em "Proximas", num grupo "⚠ Atrasadas" acima de Hoje (com a data em vermelho). Cada uma tem o botao "↪ Hoje", e o grupo tem "↪ Todas para hoje" (com Desfazer). O numero no botao Proximas conta atrasadas, hoje e futuras.

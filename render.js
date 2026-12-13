@@ -130,6 +130,15 @@ function renderList(date,items){
   const catF=$('catFilter').value,q=$('search').value.trim().toLocaleLowerCase('pt-BR'),sortFn=sorter(),list=$('list');list.replaceChildren();
   const showPending=ui.statusFilter!=='done',showDone=ui.statusFilter!=='pending',okStatus=x=>x.done?showDone:showPending;
   const dayPending=items.filter(x=>!x.done).sort(sortFn);
+  if(ui.statusFilter==='future'&&!q){ // V15.3: futuras a partir do dia seguinte ao mostrado
+    const fut=data.items.filter(x=>!x.done&&x.date>date&&(!catF||x.category===catF)).sort((a,b)=>a.date.localeCompare(b.date)||sortFn(a,b));
+    if(!fut.length){list.append(el('p','empty','Nenhuma pendência futura.'));return}
+    let cur=null;const t=today();
+    for(const x of fut){if(x.date!==cur){cur=x.date;const k=fut.filter(i=>i.date===cur).length,diff=daysBetween(t,cur);
+        const h=el('button','dayhead');h.type='button';h.append(el('span',null,(diff===1?'Amanhã · ':'')+shortDate(cur)),el('span','dhcount',`${k} pendência${k===1?'':'s'} ›`));
+        const d=cur;h.addEventListener('click',()=>{ui.statusFilter='all';$('date').value=d;render()});list.append(h)}
+      list.append(itemRow(x,{bring:true}))}
+    return}
   if(ui.reorder&&!q){ // modo ordenar
     const bar=el('div','reorderbar');bar.append(el('span',null,'Use ▲ ▼ para ordenar.'));
     const az=el('button',null,'A–Z');az.type='button';az.addEventListener('click',()=>{prefs.set(P.SORT,'alpha');ui.reorder=false;render()});
@@ -215,12 +224,13 @@ export function render(){
   const lim=nextLimit(),nfut=data.items.filter(x=>!x.done&&x.date<=lim).length;/* inclui atrasadas e hoje */$('nextCount').textContent=nfut||'';
   renderDay(date);
   const pend=items.filter(x=>!x.done).length;
+  $('futureCount').textContent=data.items.filter(x=>!x.done&&x.date>date).length;
   $('total').textContent=items.length;$('pending').textContent=pend;$('completed').textContent=items.length-pend;
   document.querySelectorAll('.stat').forEach(b=>{const a=b.dataset.filter===ui.statusFilter;b.classList.toggle('active',a);b.setAttribute('aria-pressed',a)});
   const cat=$('catFilter').value;$('catFilter').replaceChildren(opt('','Todas'),...data.categories.map(c=>opt(c,c)));$('catFilter').value=data.categories.includes(cat)?cat:'';
   if(nextMode)renderNext();else renderList(date,items);
   $('listTitle').textContent=nextMode?'Próximas pendências':'Atividades';
-  $('sortBtn').classList.toggle('hidden',nextMode||ui.reorder||!!q||pend<2);$('sortBtn').textContent=isManual()?'⇅ Ordem manual':'⇅ Ordenar';
+  $('sortBtn').classList.toggle('hidden',nextMode||ui.statusFilter==='future'||ui.reorder||!!q||pend<2);$('sortBtn').textContent=isManual()?'⇅ Ordem manual':'⇅ Ordenar';
   $('swipeHint').classList.toggle('hidden',ui.reorder);
   renderCategories();renderStats();renderSnaps();renderBackup();
 }
