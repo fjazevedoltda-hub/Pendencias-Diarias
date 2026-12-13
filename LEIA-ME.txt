@@ -1,3 +1,20 @@
+PENDENCIAS DIARIAS V15.2
+
+V15.2: as atrasadas tambem aparecem em "Proximas", num grupo "⚠ Atrasadas" acima de Hoje (com a data em vermelho). Cada uma tem o botao "↪ Hoje", e o grupo tem "↪ Todas para hoje" (com Desfazer). O numero no botao Proximas conta atrasadas, hoje e futuras.
+
+PENDENCIAS DIARIAS V15.1
+
+V15.1:
+- "Proximas" agora comeca pelo dia de hoje (grupo "Hoje"), seguido de Amanha e dos dias seguintes. O numero no botao tambem conta as de hoje.
+- Botao "↪ Hoje" em cada pendencia dos dias seguintes: traz para hoje com um toque (com Desfazer).
+
+PENDENCIAS DIARIAS V15.0
+
+V15.0: Proximas pendencias.
+- Novo seletor no topo: "Dia" (tela de sempre) e "Proximas" (com o numero de pendencias futuras, em azul).
+- Em "Proximas" aparecem as pendencias abertas de amanha em diante, agrupadas por dia ("Amanha · Seg., 14/12 · 2 pendencias >"). Tocar no cabecalho abre aquele dia. Busca e filtro de categoria tambem valem ali.
+- Por padrao mostra todas as futuras. Para limitar a 7, 15 ou 30 dias: Categorias e Backup > Proximas pendencias.
+
 PENDENCIAS DIARIAS V14.9
 
 V14.9 (interface):

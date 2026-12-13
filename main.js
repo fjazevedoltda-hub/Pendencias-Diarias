@@ -23,6 +23,10 @@ $('search').addEventListener('input',render);
 $('search').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
 document.querySelectorAll('.stat').forEach(b=>b.addEventListener('click',()=>{ui.statusFilter=b.dataset.filter;render()}));
 $('fab').addEventListener('click',()=>openTask(null));
+{const sel=$('nextDaysSel');sel.value=prefs.get(P.NEXT_DAYS)||'0';
+  sel.addEventListener('change',()=>{prefs.set(P.NEXT_DAYS,sel.value);render();toast(sel.value==='0'?'Próximas: mostrando todas as futuras.':`Próximas: mostrando os próximos ${sel.value} dias.`)})}
+$('viewDay').addEventListener('click',()=>{ui.view='day';render()});
+$('viewNext').addEventListener('click',()=>{ui.view='next';ui.reorder=false;render()});
 $('sortBtn').addEventListener('click',()=>{const date=$('date').value;
   const list=data.items.filter(x=>x.date===date&&!x.done).sort(sorter()); // mantém a ordem que já aparece
   prefs.set(P.SORT,'manual');fixOrder(list);ui.reorder=true;commit()});

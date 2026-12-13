@@ -35,6 +35,7 @@ setTimeout(function(){if(window.__appOk)return;var d=document.createElement('div
   <div id="backupBanner" class="banner hidden" role="status"><span>💾 <b id="backupMsg"></b> Seus dados ficam só neste aparelho.</span><button id="bannerLater" type="button">Depois</button><button id="bannerBackup" class="primary" type="button">Fazer backup</button></div>
 
   <section class="card">
+    <div class="viewseg" role="tablist" aria-label="Modo de visualização"><button id="viewDay" type="button" role="tab" class="active">📅 Dia</button><button id="viewNext" type="button" role="tab">🔜 Próximas <b id="nextCount"></b></button></div>
     <div class="dayrow"><button id="prev" type="button" class="navbtn" aria-label="Dia anterior">‹</button>
       <label class="daypick" title="Escolher data"><span id="dateLabel" class="datelabel" aria-live="polite"></span><input type="date" id="date" aria-label="Escolher data"></label>
       <button id="next" type="button" class="navbtn" aria-label="Dia seguinte">›</button><button id="today" type="button" class="todaybtn hidden">Hoje</button></div>
@@ -44,7 +45,7 @@ setTimeout(function(){if(window.__appOk)return;var d=document.createElement('div
   </section>
 
   <section class="card">
-    <div class="sectionhead"><h2>Atividades</h2><button id="sortBtn" type="button" class="linkbtn">⇅ Ordenar</button></div>
+    <div class="sectionhead"><h2 id="listTitle">Atividades</h2><button id="sortBtn" type="button" class="linkbtn">⇅ Ordenar</button></div>
     <div class="filters"><input id="search" type="search" placeholder="🔍 Buscar" aria-label="Buscar pendências em todos os dias" autocomplete="off" enterkeyhint="search"><select id="catFilter" aria-label="Filtrar categoria"></select></div>
     <p id="swipeHint" class="swipehint">Toque para editar · deslize → editar, ← excluir</p>
     <div id="list"></div>
@@ -55,6 +56,10 @@ setTimeout(function(){if(window.__appOk)return;var d=document.createElement('div
   <section class="card"><h2>Categorias</h2>
     <form id="catForm" class="row"><input id="newCat" class="grow" maxlength="45" required placeholder="Nova categoria" aria-label="Nova categoria"><button>Criar</button></form>
     <div id="categories"></div>
+  </section>
+  <section class="card"><h2>Próximas pendências</h2>
+    <label for="nextDaysSel">Mostrar em “Próximas”</label><select id="nextDaysSel"><option value="0">Todas as futuras</option><option value="7">Próximos 7 dias</option><option value="15">Próximos 15 dias</option><option value="30">Próximos 30 dias</option></select>
+    <p class="small">Vale para a lista e para o número no botão 🔜 Próximas.</p>
   </section>
   <section class="card"><h2>Resumo</h2>
     <div class="kpis"><div><strong id="kpiDone">0</strong>concluídas em 7 dias</div><div><strong id="kpiPend">0</strong>pendentes no total</div><div><strong id="kpiLate">0</strong>atrasadas</div></div>

@@ -2,7 +2,7 @@
 import {$,el,opt,IS_TOUCH} from './util.js';
 import {snapshot,restore,commit,changeCount,onChange} from './store.js';
 
-export const ui={statusFilter:'all',reorder:false};
+export const ui={statusFilter:'all',reorder:false,view:'day'};
 export const hooks={beforeModal:null,afterModal:null};
 
 // ---------- Aviso flutuante (até 2 botões) ----------

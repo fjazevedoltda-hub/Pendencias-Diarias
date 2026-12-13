@@ -25,7 +25,7 @@ function enableSwipe(wrap,row){const REVEAL=92;let sx=0,sy=0,dx=0,mode=null,base
 
 // ---------- Linha de pendência ----------
 function chip(c){const s=el('span','chip');const dot=el('i');dot.style.background=catColor(c);s.append(dot,document.createTextNode(c));return s}
-function itemRow(x,{showDate=false,order=null}={}){
+function itemRow(x,{showDate=false,order=null,bring=false}={}){
   const wrap=el('div','itemwrap'+(x.done?' done':'')+(order?' reorder':''));
   const row=el('div','item'+(x.done?' done':''));
   const lab=el('label','check');const check=document.createElement('input');check.type='checkbox';check.checked=!!x.done;
@@ -52,7 +52,9 @@ function itemRow(x,{showDate=false,order=null}={}){
   const bDel=el('button','bgdel','🗑 Excluir');bDel.type='button';bDel.addEventListener('click',()=>{closeSwipe();deleteTask(x)});bg.append(bEdit,bDel);
   const actions=el('div','actions');const e1=el('button',null,'Editar');e1.type='button';e1.addEventListener('click',()=>openTask(x));
   const e2=el('button','danger','Excluir');e2.type='button';e2.addEventListener('click',()=>deleteTask(x));actions.append(e1,e2);
-  row.append(lab,text,actions);wrap.append(bg,row);enableSwipe(wrap,row);return wrap;
+  if(bring&&x.date!==today()){const b=el('button','bringone','↪ Hoje');b.type='button';b.setAttribute('aria-label','Trazer para hoje: '+x.title);
+    b.addEventListener('click',e=>{e.stopPropagation();bringToToday(x)});row.classList.add('hasbring');row.append(lab,text,b,actions)}
+  else row.append(lab,text,actions);wrap.append(bg,row);enableSwipe(wrap,row);return wrap;
 }
 
 // ---------- Arrastar a semana para os lados (← próxima semana, → semana anterior) ----------
@@ -98,6 +100,32 @@ function renderDay(date){
 }
 
 // ---------- Lista ----------
+// V15.1: trazer uma pendência futura para hoje (com Desfazer)
+function bringToToday(x){withUndo(`“${x.title}” trazida para hoje.`,()=>{const it=data.items.find(i=>i.id===x.id);if(it){it.date=today();it.updatedAt=new Date().toISOString();delete it.order}})}
+// V15.0: Próximas pendências (de amanhã em diante). Período em Categorias e Backup; padrão: todas.
+export const nextDays=()=>Number(prefs.get(P.NEXT_DAYS)||0);
+const nextLimit=()=>{const n=nextDays();return n?addDays(today(),n):'9999-12-31'};
+function renderNext(){
+  const t=today(),lim=nextLimit(),n=nextDays(),catF=$('catFilter').value,q=$('search').value.trim().toLocaleLowerCase('pt-BR'),sortFn=sorter(),list=$('list');list.replaceChildren();
+  const match=x=>(!catF||x.category===catF)&&(!q||(x.title+' '+x.category+' '+(x.notes||'')).toLocaleLowerCase('pt-BR').includes(q));
+  const fut=data.items.filter(x=>!x.done&&x.date>=t&&x.date<=lim&&match(x)).sort((a,b)=>a.date.localeCompare(b.date)||sortFn(a,b));
+  // V15.2: atrasadas aparecem no topo de Próximas (o período escolhido não as limita)
+  const late=lateItems(t).filter(match).sort((a,b)=>a.date.localeCompare(b.date)||sortFn(a,b));
+  const pl=k=>`${k} pendência${k===1?'':'s'}`;
+  list.append(el('p','resultcount',(n?`Próximos ${n} dias · ${pl(fut.length)}`:`Todas as futuras · ${pl(fut.length)}`)+(late.length?` · ${late.length} atrasada${late.length===1?'':'s'}`:'')));
+  if(late.length){
+    const h=el('div','dayhead latehead2');h.append(el('span',null,`⚠ Atrasadas · ${late.length}`));
+    const all=el('button','bringall','↪ Todas para hoje');all.type='button';
+    all.addEventListener('click',()=>withUndo(r=>`${r.moved} pendência(s) trazida(s) para hoje`+(r.dropped?`, ${r.dropped} duplicada(s) removida(s).`:'.'),()=>bringForward(t)));
+    h.append(all);list.append(h);late.forEach(x=>list.append(itemRow(x,{showDate:true,bring:true})))}
+  if(!fut.length){list.append(el('p','empty',n?`Nenhuma pendência nos próximos ${n} dias.`:'Nenhuma pendência futura.'));return}
+  let cur=null;
+  for(const x of fut){
+    if(x.date!==cur){cur=x.date;const n=fut.filter(i=>i.date===cur).length,diff=daysBetween(t,cur);
+      const h=el('button','dayhead');h.type='button';h.append(el('span',null,(diff===0?'Hoje · ':diff===1?'Amanhã · ':'')+shortDate(cur)),el('span','dhcount',`${n} pendência${n===1?'':'s'} ›`));
+      const d=cur;h.addEventListener('click',()=>{ui.view='day';$('date').value=d;render()});list.append(h)}
+    list.append(itemRow(x,{bring:true}))}
+}
 function renderList(date,items){
   const catF=$('catFilter').value,q=$('search').value.trim().toLocaleLowerCase('pt-BR'),sortFn=sorter(),list=$('list');list.replaceChildren();
   const showPending=ui.statusFilter!=='done',showDone=ui.statusFilter!=='pending',okStatus=x=>x.done?showDone:showPending;
@@ -181,13 +209,18 @@ export function renderBackup(){
 export function render(){
   openRow=null;
   const date=$('date').value,items=data.items.filter(x=>x.date===date),q=$('search').value.trim();
+  const nextMode=ui.view==='next';
+  document.querySelectorAll('.dayrow,#week,#weekCap,.seg').forEach(e=>e.classList.toggle('hidden',nextMode));
+  $('viewDay').classList.toggle('active',!nextMode);$('viewNext').classList.toggle('active',nextMode);
+  const lim=nextLimit(),nfut=data.items.filter(x=>!x.done&&x.date<=lim).length;/* inclui atrasadas e hoje */$('nextCount').textContent=nfut||'';
   renderDay(date);
   const pend=items.filter(x=>!x.done).length;
   $('total').textContent=items.length;$('pending').textContent=pend;$('completed').textContent=items.length-pend;
   document.querySelectorAll('.stat').forEach(b=>{const a=b.dataset.filter===ui.statusFilter;b.classList.toggle('active',a);b.setAttribute('aria-pressed',a)});
   const cat=$('catFilter').value;$('catFilter').replaceChildren(opt('','Todas'),...data.categories.map(c=>opt(c,c)));$('catFilter').value=data.categories.includes(cat)?cat:'';
-  renderList(date,items);
-  $('sortBtn').classList.toggle('hidden',ui.reorder||!!q||pend<2);$('sortBtn').textContent=isManual()?'⇅ Ordem manual':'⇅ Ordenar';
+  if(nextMode)renderNext();else renderList(date,items);
+  $('listTitle').textContent=nextMode?'Próximas pendências':'Atividades';
+  $('sortBtn').classList.toggle('hidden',nextMode||ui.reorder||!!q||pend<2);$('sortBtn').textContent=isManual()?'⇅ Ordem manual':'⇅ Ordenar';
   $('swipeHint').classList.toggle('hidden',ui.reorder);
   renderCategories();renderStats();renderSnaps();renderBackup();
 }

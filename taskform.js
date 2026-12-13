@@ -1,10 +1,10 @@
 // Janela de nova/editar pendência, concluir, excluir e lembrete no Calendário
 import {filesButton,$,today,addDays,nextMonday,shortDate,prefs,P,IS_TOUCH,IS_IOS,REPEATS,DATE_RE,buzz,uid,pad,parseDate,localDate} from './util.js';
 import {data,commit,snapshot,notify} from './store.js';
-import {openModal,toast,undoAction,withUndo,setModalError} from './ui.js';
+import {ui,openModal,toast,undoAction,withUndo,setModalError} from './ui.js';
 import {addTask,updateTask,findItem,isDuplicate,setDone,removeTask} from './tasks.js';
 
-export const goDay=d=>{$('search').value='';$('date').value=d;notify()};
+export const goDay=d=>{ui.view='day';$('search').value='';$('date').value=d;notify()};
 
 export async function openTask(x){
   const isNew=!x;

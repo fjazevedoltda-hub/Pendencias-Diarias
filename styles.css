@@ -44,6 +44,20 @@ body.dark .relbadge{color:#0b1a2a}
 body.dark .wday.sel,body.dark .wday.sel strong,body.dark .wday.sel .cnt{color:#0b1a2a}
 .weekcap{text-align:center;font-size:11px;color:var(--muted);margin-top:4px;user-select:none;-webkit-user-select:none}
 .week{touch-action:pan-y;will-change:transform}
+.viewseg{display:grid;grid-template-columns:1fr 1fr;gap:3px;background:var(--bg);border-radius:11px;padding:3px;margin-bottom:8px}
+.viewseg button{border:0;background:transparent;min-height:34px;font-size:14px;font-weight:600;color:var(--muted);border-radius:8px}
+.viewseg button.active{background:var(--blue);color:#fff}body.dark .viewseg button.active{color:#0b1a2a}
+.viewseg b{display:inline-block;min-width:20px;font-size:11px;background:var(--blue);color:#fff;border-radius:99px;padding:1px 6px;margin-left:3px;vertical-align:1px}
+.viewseg b:empty{display:none}
+.viewseg button.active b{background:#fff;color:var(--blue)}body.dark .viewseg b{color:#0b1a2a}body.dark .viewseg button.active b{background:#0b1a2a;color:var(--blue)}
+#nextDaysSel{width:100%}
+.item.hasbring{grid-template-columns:36px minmax(0,1fr) auto}
+.bringone{min-height:32px;padding:4px 9px;font-size:12.5px;font-weight:600;color:var(--blue);white-space:nowrap}
+@media(hover:hover) and (pointer:fine){.item.hasbring{grid-template-columns:36px minmax(0,1fr) auto auto}}
+.dayhead{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:var(--soft);border-radius:9px;margin-top:10px;padding:7px 10px;min-height:0;font-size:13px;font-weight:700;color:var(--fg);text-align:left}
+.latehead2{color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--card));cursor:default}
+.bringall{min-height:30px;padding:3px 9px;font-size:12px;font-weight:600;color:var(--blue);white-space:nowrap}
+.dhcount{font-weight:600;color:var(--blue);font-size:12px}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin-top:8px;background:var(--bg);border-radius:10px;padding:3px}
 .stat{display:block;width:100%;min-height:32px;border:0;background:transparent;border-radius:8px;font-size:12.5px;color:var(--muted);padding:4px 2px;white-space:nowrap}
 .stat b{color:var(--fg);font-size:14px;margin-left:2px}
