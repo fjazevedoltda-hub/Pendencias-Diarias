@@ -221,7 +221,7 @@ export function render(){
   const nextMode=ui.view==='next';
   document.querySelectorAll('.dayrow,#week,#weekCap,.seg').forEach(e=>e.classList.toggle('hidden',nextMode));
   $('viewDay').classList.toggle('active',!nextMode);$('viewNext').classList.toggle('active',nextMode);
-  const lim=nextLimit(),nfut=data.items.filter(x=>!x.done&&x.date<=lim).length;/* inclui atrasadas e hoje */$('nextCount').textContent=nfut||'';
+  const lim=nextLimit(),nfut=data.items.filter(x=>!x.done&&x.date<=lim&&x.date!==today()).length;/* V15.4: atrasadas + futuras (hoje já aparece no modo Dia) */$('nextCount').textContent=nfut||'';
   renderDay(date);
   const pend=items.filter(x=>!x.done).length;
   $('futureCount').textContent=data.items.filter(x=>!x.done&&x.date>date).length;
