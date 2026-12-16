@@ -1,3 +1,9 @@
+PENDENCIAS DIARIAS V15.5
+
+V15.5 (confiabilidade dos dados):
+- Importar backup: antes de substituir, mostra quantas atividades sao validas e quais serao ignoradas, com o motivo (ex.: data em formato invalido, sem categoria). O aviso final diz quantas foram ignoradas.
+- Falha ao salvar: se o armazenamento encher, o app apaga as copias automaticas antigas e tenta salvar de novo. Se ainda assim nao conseguir, aparece uma faixa vermelha fixa "Nao foi possivel salvar" com o botao Fazer backup (some sozinha quando voltar a salvar).
+
 PENDENCIAS DIARIAS V15.4
 
 V15.4: o numero no botao "Proximas" conta so as atrasadas e as futuras. As pendencias de hoje nao entram (ja aparecem no modo Dia). A lista de Proximas continua mostrando Atrasadas, Hoje e as futuras.

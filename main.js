@@ -1,6 +1,7 @@
 // Pendências Diárias — inicialização e eventos da tela
 import {filesButton,$,today,addDays,parseDate,localDate,pad,prefs,P,IS_IOS,IS_ANDROID} from './util.js';
-import {load,data,loadProblem,onChange,onSaveError,commit,migrate,setData,snapshotIfNeeded,protectStorage} from './store.js';
+import {load,data,loadProblem,onChange,onSaveError,commit,migrate,setData,snapshotIfNeeded,protectStorage,saveFailed} from './store.js';
+const saveFailedNow=()=>saveFailed;
 import {ui,hooks,modalOpen,toast,hideToast,withUndo,openModal,backHandlers,pushBack,popBack} from './ui.js';
 import {render,renderBackup,closeSwipe,swipeOpen} from './render.js';
 import {openTask,goDay} from './taskform.js';
@@ -10,7 +11,9 @@ import {addCategory} from './cats.js';
 const VERSION=self.APP_VERSION||'?';
 load();snapshotIfNeeded();
 onChange(render);
-onSaveError(()=>toast('Falha ao salvar no armazenamento do aparelho.'));
+onSaveError(kind=>{if(kind==='freed')toast('Espaço cheio: as cópias automáticas foram apagadas para salvar.');
+  $('saveBanner').classList.toggle('hidden',kind!=='failed')});
+onChange(()=>{if(!saveFailedNow())$('saveBanner').classList.add('hidden')});
 $('appVersion').textContent=VERSION;$('appVersionFooter').textContent=VERSION;
 
 // ---------- Datas e filtros ----------
@@ -51,14 +54,14 @@ async function shareBackup(file,json,name){try{await navigator.share({files:[fil
 function exportBackup(){const json=JSON.stringify(data,null,2),name='backup-pendencias-'+today()+'.json',file=backupFile(json,name);
   if(IS_IOS&&file)return shareBackup(file,json,name);
   downloadBackup(json,name);if(IS_ANDROID&&file)toast('Backup salvo em Downloads.',{label:'Compartilhar',run:()=>shareBackup(file,json,name)})}
-$('export').addEventListener('click',exportBackup);$('bannerBackup').addEventListener('click',exportBackup);
+$('export').addEventListener('click',exportBackup);$('saveBackup').addEventListener('click',exportBackup);$('bannerBackup').addEventListener('click',exportBackup);
 $('bannerLater').addEventListener('click',()=>{$('backupBanner').dataset.later=today();$('backupBanner').classList.add('hidden')});
 $('backupHint').innerHTML=IS_IOS?'No iPhone, toque em <b>Salvar em Arquivos</b> e escolha a pasta <b>Downloads</b>. Também dá para enviar por e-mail, WhatsApp ou Drive.':IS_ANDROID?'No Android, o arquivo vai para a pasta <b>Downloads</b>. Use <b>Compartilhar</b> no aviso para enviar ao Drive, e-mail ou WhatsApp.':'O arquivo será salvo na pasta de downloads do navegador.';
 {const fb=filesButton();if(fb)$('filesSlot').append(fb)}
 $('import').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;
-  try{const d=migrate(JSON.parse(await file.text()));
-    const ok=await openModal({title:'Importar backup?',message:`O arquivo tem ${d.items.length} atividade(s) e ${d.categories.length} categoria(s). Todos os dados atuais serão substituídos.`,ok:'Substituir',danger:true});
-    if(ok)withUndo('Backup importado.',()=>setData(d))}
+  try{const skipped=[];const d=migrate(JSON.parse(await file.text()),skipped);
+    const ok=await openModal({title:'Importar backup?',message:`O arquivo tem ${d.items.length} atividade(s) válida(s) e ${d.categories.length} categoria(s). Todos os dados atuais serão substituídos.`+(skipped.length?`\n\n⚠️ ${skipped.length} atividade(s) com defeito serão ignoradas:\n• ${skipped.slice(0,5).join('\n• ')}${skipped.length>5?`\n• … e mais ${skipped.length-5}`:''}`:''),ok:'Substituir',danger:true});
+    if(ok)withUndo(skipped.length?`Backup importado (${skipped.length} ignorada${skipped.length===1?'':'s'}).`:'Backup importado.',()=>setData(d))}
   catch(err){toast('Não foi possível importar: '+(err.message||'arquivo inválido'))}finally{e.target.value=''}});
 
 // ---------- Abas e botão Voltar ----------

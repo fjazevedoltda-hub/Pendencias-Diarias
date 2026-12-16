@@ -11,14 +11,17 @@ export const onSaveError=f=>{onError=f};
 export const notify=()=>listeners.forEach(f=>f());
 
 // Aceita dados de qualquer versão (V1 a V14) e devolve no formato atual (schemaVersion 2).
-export function migrate(obj){
+export function migrate(obj,skipped=null){ // skipped: lista que recebe os motivos dos itens ignorados
   if(!obj||typeof obj!=='object'||!Array.isArray(obj.items)||!Array.isArray(obj.categories))throw Error('formato inválido');
   const now=nowISO(),cats=[],seen=new Set();
   const addCat=c=>{const n=String(c).trim().slice(0,45);if(n&&!seen.has(n.toLowerCase())){seen.add(n.toLowerCase());cats.push(n)}return n};
   obj.categories.forEach(c=>{if(typeof c==='string')addCat(c)});
   const items=[],ids=new Set();
   for(const i of obj.items){
-    if(!i||typeof i.title!=='string'||!i.title.trim()||!DATE_RE.test(i.date)||typeof i.category!=='string'||!i.category.trim())continue;
+    if(!i||typeof i.title!=='string'||!i.title.trim()||!DATE_RE.test(i.date)||typeof i.category!=='string'||!i.category.trim()){
+      if(skipped){const nome=i&&typeof i.title==='string'&&i.title.trim()?`“${i.title.trim().slice(0,40)}”`:'(sem descrição)';
+        skipped.push(nome+': '+(!i||typeof i.title!=='string'||!i.title.trim()?'sem descrição':!DATE_RE.test(i.date)?'data em formato inválido':'sem categoria'))}
+      continue}
     const id=typeof i.id==='string'&&i.id&&!ids.has(i.id)?i.id:uid();ids.add(id);
     const category=cats.find(c=>c.toLowerCase()===i.category.trim().toLowerCase())||addCat(i.category);
     const it={id,date:i.date,title:i.title.slice(0,250),category,done:!!i.done,
@@ -57,7 +60,14 @@ export function snapshotIfNeeded(){
   while(true){try{localStorage.setItem(SNAP_KEY,JSON.stringify(snaps));return}catch{const ks=Object.keys(snaps).sort();if(ks.length<=1)return;delete snaps[ks[0]]}}
 }
 
-export function commit(){changeCount++;snapshotIfNeeded();try{localStorage.setItem(KEY,JSON.stringify(data))}catch{onError?.()}notify()}
+export let saveFailed=false;
+export function commit(){changeCount++;snapshotIfNeeded();const json=JSON.stringify(data);
+  try{localStorage.setItem(KEY,json);saveFailed=false}
+  catch{ // V15.5: libera espaço apagando as cópias automáticas e tenta de novo
+    try{localStorage.removeItem(SNAP_KEY);Object.keys(localStorage).filter(k=>k.startsWith('pendencias-danificado-')).forEach(k=>localStorage.removeItem(k));
+      localStorage.setItem(KEY,json);saveFailed=false;onError?.('freed')}
+    catch{saveFailed=true;onError?.('failed')}}
+  notify()}
 export const snapshot=()=>JSON.stringify(data);
 export function restore(str){data=JSON.parse(str);commit()}
 export function setData(d){data=d}
